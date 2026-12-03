@@ -1,0 +1,50 @@
+# AI Platform - air-gap dependency manifest
+#
+# Everything the platform needs that is NOT already in this git repository.
+# `python3 airgap/download_dependencies.py` reads this file and fetches every entry into
+# airgap/dependencies/ on a machine with internet access. Copy the whole repository (including
+# airgap/dependencies/) to the air-gapped server and run `airgap/install_server.sh`.
+#
+# Model weights are intentionally NOT downloaded (see the "model" line and docs/AIRGAP.md).
+#
+# Format (pipe separated):
+#   kind | name | version / pinned reference | source | destination (relative to airgap/dependencies/)
+
+# ---------------------------------------------------------------- Docker images (server)
+# Pulled by digest (exactly the images the platform was tested with), re-tagged to the tag
+# docker-compose.yml uses, saved with `docker save | gzip`.
+image | quay.io/keycloak/keycloak:26.4     | sha256:9409c59bdfb65dbffa20b11e6f18b8abb9281d480c7ca402f51ed3d5977e6007 | quay.io   | images/keycloak-26.4.tar.gz
+image | postgres:17-alpine                 | sha256:b0f9560a2de083e2cc7382e75f808c7381a32852a7ec49117deedb300e552b24 | docker.io | images/postgres-17-alpine.tar.gz
+image | ollama/ollama:0.17.7               | sha256:0ff452f6a4c3c5bb4ab063a1db190b261d5834741a519189ed5301d50e4434d1 | docker.io | images/ollama-0.17.7.tar.gz
+image | ghcr.io/berriai/litellm:v1.108.0   | sha256:c560d317136880ea92d62334d4367ab10955b1af189dd3ea24f6551290b1d6c1 | ghcr.io   | images/litellm-v1.108.0.tar.gz
+image | ghcr.io/open-webui/open-webui:main | sha256:ff7f7cbb4545aacec2c22d085b2bc406b299c119bd98747421124a1a6c03795f | ghcr.io   | images/open-webui-0.13.5.tar.gz
+
+# ---------------------------------------------------------------- opencode client binaries
+binary | opencode-linux-x64          | v1.19.6 | https://github.com/sst/opencode/releases/download/v1.19.6/opencode-linux-x64.tar.gz          | opencode/opencode-linux-x64.tar.gz
+binary | opencode-linux-x64-baseline | v1.19.6 | https://github.com/sst/opencode/releases/download/v1.19.6/opencode-linux-x64-baseline.tar.gz | opencode/opencode-linux-x64-baseline.tar.gz
+binary | opencode-windows-x64        | v1.19.6 | https://github.com/sst/opencode/releases/download/v1.19.6/opencode-windows-x64.zip            | opencode/opencode-windows-x64.zip
+# opencode uses ripgrep for file search and downloads it on first use when it is not on PATH.
+binary | ripgrep-linux-x64           | 16.0.0  | https://github.com/BurntSushi/ripgrep/releases/download/16.0.0/ripgrep-16.0.0-x86_64-unknown-linux-musl.tar.gz | opencode/ripgrep-16.0.0-x86_64-unknown-linux-musl.tar.gz
+binary | ripgrep-windows-x64         | 16.0.0  | https://github.com/BurntSushi/ripgrep/releases/download/16.0.0/ripgrep-16.0.0-x86_64-pc-windows-msvc.zip       | opencode/ripgrep-16.0.0-x86_64-pc-windows-msvc.zip
+
+# ---------------------------------------------------------------- opencode plugin runtime packages
+# opencode installs @opencode-ai/plugin into its config folder at start-up (from npm). Bundled here as the
+# fully resolved node_modules + package.json + package-lock.json (pure JavaScript: same for Linux and Windows).
+# Transitive: @opencode-ai/sdk 1.19.6, zod 4.1.8, effect 4.0.0-beta.83, @ai-sdk/provider 3.0.8, cross-spawn 7.0.6, ...
+npm | @opencode-ai/plugin | 1.19.6 | https://registry.npmjs.org | npm/opencode-config-node_modules.tar.gz
+
+# ---------------------------------------------------------------- Skills
+# The skills themselves are vendored in skills/ecc (MIT). The git bundle is for an internal git mirror,
+# so the LiteLLM "Skills" marketplace entries (git-subdir sources) resolve without internet.
+git | ecc | 4adeee6732a12d1540f49a4d50a38ce8c97f9a53 | https://github.com/affaan-m/ecc.git | git/ecc.bundle
+
+# ---------------------------------------------------------------- Model weights (NOT downloaded)
+# Provide them separately (docs/AIRGAP.md, "Model weights").
+model | qwen2.5:3b | Ollama library tag qwen2.5:3b (~1.9 GB) | https://ollama.com/library/qwen2.5 | (not included)
+
+# ---------------------------------------------------------------- Already inside this repository (no download)
+# keycloak/realm-ai-platform.json, keycloak/themes/ai-platform  (login theme: no external fonts or CDNs)
+# litellm/config.yaml, litellm/keycloak_auth.py                 (uses only packages inside the LiteLLM image)
+# opencode/linux, opencode/windows                              (plugins use only Node/Bun built-ins)
+# skills/ecc                                                    (328 ECC skills, MIT)
+# scripts/*.py                                                  (Python standard library only)
