@@ -77,6 +77,10 @@ def main() -> None:
                                           "messages": [{"role": "user", "content": "Say hello in Romanian, one word."}]})
     check("chat completion via open-webui -> litellm", s == 200,
           repr(r["choices"][0]["message"]["content"]) if s == 200 else str(r))
+    s, skills = api("/api/v1/skills/")
+    names = [k["name"] for k in skills] if s == 200 else []
+    check("LiteLLM skills visible in Open WebUI", s == 200 and "django-security" in names and len(names) >= 300,
+          f"{len(names)} skills")
     print("\nAll Open WebUI checks passed.")
 
 

@@ -150,6 +150,27 @@ services:
         condition: service_healthy
     restart: "no"
 
+  # Keeps Open WebUI's skills mirrored from LiteLLM (the single source of truth), every 5 minutes.
+  # Host networking: it signs in through the browser-facing Keycloak/Open WebUI URLs (localhost).
+  skills-sync:
+    image: ghcr.io/berriai/litellm:${LITELLM_TAG:-v1.108.0}
+    entrypoint: ["python", "/sync/sync_skills_openwebui.py"]
+    network_mode: host
+    environment:
+      LITELLM_URL: http://localhost:4000
+      OPENWEBUI_URL: http://localhost:3000
+      SYNC_USER: ${SKILLS_SYNC_USER:-admin}
+      SYNC_PASSWORD: ${SKILLS_SYNC_PASSWORD:-admin}
+      SYNC_INTERVAL: ${SKILLS_SYNC_INTERVAL:-300}
+    volumes:
+      - ./scripts/sync_skills_openwebui.py:/sync/sync_skills_openwebui.py:ro
+    depends_on:
+      skills-seed:
+        condition: service_completed_successfully
+      open-webui:
+        condition: service_healthy
+    restart: unless-stopped
+
   # ---------------------------------------------------------------- Chat UI
   open-webui:
     image: ghcr.io/open-webui/open-webui:${OPEN_WEBUI_TAG:-main}
@@ -180,6 +201,9 @@ services:
       OAUTH_ALLOWED_ROLES: litellm-user,litellm-admin
       OAUTH_ADMIN_ROLES: litellm-admin
       DEFAULT_USER_ROLE: user
+      # Model access is enforced by LiteLLM (each request carries the user's Keycloak token),
+      # so every Open WebUI user sees the models LiteLLM offers.
+      BYPASS_MODEL_ACCESS_CONTROL: "true"
     volumes:
       - openwebui:/app/backend/data
     ports:
