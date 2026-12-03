@@ -42,6 +42,13 @@ out = merge(dst, src)
 prov = out.get("provider", {}).get("ai-platform")
 if prov:
     prov["options"]["baseURL"] = litellm.rstrip("/") + "/v1"
+    # skills are synced from LiteLLM into this cache folder by the plugin
+    import os
+    cache = os.path.join(os.environ.get("XDG_CACHE_HOME") or os.path.expanduser("~/.cache"), "opencode", "ai-platform-skills")
+    os.makedirs(cache, exist_ok=True)
+    paths = out.setdefault("skills", {}).setdefault("paths", [])
+    if cache not in paths:
+        paths.append(cache)
 json.dump(out, open(dst_path, "w"), indent=2)
 PY
   echo "merged     $dst (backup: $(basename "$dst").bak.$STAMP)"

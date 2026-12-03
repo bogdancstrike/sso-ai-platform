@@ -22,6 +22,11 @@ function Edit-Json($path, [scriptblock]$fn) {
 Edit-Json (Join-Path $CfgDir "opencode.json") {
   param($o)
   if ($o.provider) { $o.provider.PSObject.Properties.Remove("ai-platform") }
+  if ($o.enabled_providers -and (@($o.enabled_providers) -join ",") -eq "ai-platform") { $o.PSObject.Properties.Remove("enabled_providers") }
+  if ($o.skills -and $o.skills.paths) {
+    $o.skills.paths = @($o.skills.paths | Where-Object { $_ -notlike "*ai-platform-skills" })
+    if ($o.skills.paths.Count -eq 0) { $o.PSObject.Properties.Remove("skills") }
+  }
   foreach ($k in "model", "small_model") {
     if ($o.$k -and "$($o.$k)".StartsWith("ai-platform/")) { $o.PSObject.Properties.Remove($k) }
   }
@@ -32,4 +37,6 @@ Edit-Json (Join-Path $CfgDir "tui.json") {
 }
 Edit-Json (Join-Path $DataDir "auth.json") { param($o) $o.PSObject.Properties.Remove("ai-platform") }
 
+$CacheBase = if ($env:XDG_CACHE_HOME) { $env:XDG_CACHE_HOME } else { Join-Path $env:USERPROFILE ".cache" }
+Remove-Item -Recurse -Force -ErrorAction SilentlyContinue (Join-Path $CacheBase "opencode\ai-platform-skills")
 Write-Host "AI Platform opencode integration removed."

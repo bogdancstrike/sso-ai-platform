@@ -66,6 +66,13 @@ function Merge-JsonFile($target, $source) {
   $merged = Merge-Hash (Read-JsonFile $target) (Read-JsonFile $source)
   if ($merged.Contains("provider") -and $merged["provider"].Contains("ai-platform")) {
     $merged["provider"]["ai-platform"]["options"]["baseURL"] = $LiteLLMUrl.TrimEnd("/") + "/v1"
+    # skills are synced from LiteLLM into this cache folder by the plugin
+    $cacheBase = if ($env:XDG_CACHE_HOME) { $env:XDG_CACHE_HOME } else { Join-Path $env:USERPROFILE ".cache" }
+    $skillsDir = Join-Path (Join-Path $cacheBase "opencode") "ai-platform-skills"
+    New-Item -ItemType Directory -Force -Path $skillsDir | Out-Null
+    if (-not $merged.Contains("skills")) { $merged["skills"] = [ordered]@{} }
+    if (-not $merged["skills"].Contains("paths")) { $merged["skills"]["paths"] = @() }
+    if (@($merged["skills"]["paths"]) -notcontains $skillsDir) { $merged["skills"]["paths"] = @($merged["skills"]["paths"]) + $skillsDir }
   }
   [System.IO.File]::WriteAllText($target, ($merged | ConvertTo-Json -Depth 32), $Utf8NoBom)
   Write-Host "merged     $target (backup: $(Split-Path -Leaf $target).bak.$Stamp)"

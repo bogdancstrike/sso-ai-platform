@@ -20,6 +20,11 @@
  *   provider id         default ai-platform                          (option: provider)
  */
 import type { Plugin } from "@opencode-ai/plugin"
+import { createHash } from "node:crypto"
+import { mkdir, readdir, readFile, rm, stat, writeFile } from "node:fs/promises"
+import os from "node:os"
+import path from "node:path"
+import zlib from "node:zlib"
 
 type Tokens = { access: string; refresh: string; expires: number }
 
@@ -48,6 +53,90 @@ function openBrowser(url: string) {
   } catch {
     // No browser available (SSH session, container): the URL is shown in opencode too.
   }
+}
+
+// ---------------------------------------------------------------------------------------------
+// Skills sync: LiteLLM publishes its skills store at /.well-known/skills/index.json
+// ({skills: [{name, description, url (zip archive), digest "sha256:..."}]}). Each archive is
+// downloaded once (re-downloaded when its digest changes), verified and unpacked into
+// <opencode cache>/ai-platform-skills/<name>/. Works offline from the cache if LiteLLM is down.
+// ---------------------------------------------------------------------------------------------
+type SkillEntry = { name: string; url: string; digest?: string }
+
+function cacheRoot(): string {
+  const base = process.env.XDG_CACHE_HOME ?? path.join(os.homedir(), ".cache")
+  return path.join(base, "opencode", "ai-platform-skills")
+}
+
+/** Minimal ZIP reader (stored + deflate entries) - avoids any npm dependency. */
+function unzip(buf: Buffer): { name: string; data: Buffer }[] {
+  let eocd = -1
+  for (let i = buf.length - 22; i >= Math.max(0, buf.length - 65557); i--) {
+    if (buf.readUInt32LE(i) === 0x06054b50) { eocd = i; break }
+  }
+  if (eocd < 0) throw new Error("not a zip archive")
+  const count = buf.readUInt16LE(eocd + 10)
+  let p = buf.readUInt32LE(eocd + 16)
+  const out: { name: string; data: Buffer }[] = []
+  for (let n = 0; n < count; n++) {
+    const method = buf.readUInt16LE(p + 10)
+    const csize = buf.readUInt32LE(p + 20)
+    const nameLen = buf.readUInt16LE(p + 28), extraLen = buf.readUInt16LE(p + 30), commentLen = buf.readUInt16LE(p + 32)
+    const local = buf.readUInt32LE(p + 42)
+    const name = buf.toString("utf8", p + 46, p + 46 + nameLen)
+    p += 46 + nameLen + extraLen + commentLen
+    if (name.endsWith("/")) continue
+    const start = local + 30 + buf.readUInt16LE(local + 26) + buf.readUInt16LE(local + 28)
+    const raw = buf.subarray(start, start + csize)
+    out.push({ name, data: method === 0 ? Buffer.from(raw) : zlib.inflateRawSync(raw) })
+  }
+  return out
+}
+
+async function syncSkillsFromLiteLLM(litellm: string): Promise<string | undefined> {
+  const root = cacheRoot()
+  try {
+    const res = await fetch(`${litellm}/.well-known/skills/index.json`, { signal: AbortSignal.timeout(5000) })
+    if (!res.ok) throw new Error(`HTTP ${res.status}`)
+    const index = (await res.json()) as { skills: SkillEntry[] }
+    await mkdir(root, { recursive: true })
+    const wanted = new Set<string>()
+    const queue = index.skills.filter((s) => /^[a-z0-9][a-z0-9._-]*$/i.test(s.name))
+    const worker = async () => {
+      for (let s = queue.shift(); s; s = queue.shift()) {
+        wanted.add(s.name)
+        const dir = path.join(root, s.name)
+        const stamp = path.join(dir, ".digest")
+        if (s.digest && (await readFile(stamp, "utf8").catch(() => "")) === s.digest) continue
+        try {
+          const buf = Buffer.from(await (await fetch(s.url, { signal: AbortSignal.timeout(15000) })).arrayBuffer())
+          if (s.digest?.startsWith("sha256:")) {
+            const sum = createHash("sha256").update(buf).digest("hex")
+            if (`sha256:${sum}` !== s.digest) throw new Error("digest mismatch")
+          }
+          await rm(dir, { recursive: true, force: true })
+          for (const f of unzip(buf)) {
+            const target = path.resolve(dir, f.name)
+            if (!target.startsWith(dir + path.sep)) continue // zip-slip guard
+            await mkdir(path.dirname(target), { recursive: true })
+            await writeFile(target, f.data)
+          }
+          if (s.digest) await writeFile(stamp, s.digest)
+        } catch (e) {
+          console.error(`[ai-platform-auth] skill ${s.name}: ${e}`)
+        }
+      }
+    }
+    await Promise.all(Array.from({ length: 16 }, worker))
+    // drop skills that were removed from LiteLLM
+    for (const d of await readdir(root).catch(() => [] as string[])) {
+      if (!wanted.has(d)) await rm(path.join(root, d), { recursive: true, force: true })
+    }
+  } catch (e) {
+    // LiteLLM unreachable: keep using the last synced copy (if any).
+    console.error(`[ai-platform-auth] skills index unavailable (${e}); using cached skills`)
+  }
+  return (await stat(root).catch(() => undefined))?.isDirectory() ? root : undefined
 }
 
 const page = (title: string, body: string) =>
@@ -81,6 +170,17 @@ const AiPlatformAuthPlugin: Plugin = async ({ client }, options = {}) => {
   let refreshing: Promise<Tokens> | undefined
 
   return {
+    // Skills come from LiteLLM (single source of truth): on every start, sync LiteLLM's skills index
+    // into <cache>/opencode/ai-platform-skills. The installer registers that folder in
+    // opencode.json "skills.paths", so nothing is ever installed by hand.
+    async config(cfg: any) {
+      const base =
+        options.litellmUrl ??
+        process.env.AI_PLATFORM_LITELLM_URL ??
+        String(cfg?.provider?.[provider]?.options?.baseURL ?? "http://localhost:4000/v1").replace(/\/v1\/?$/, "")
+      await syncSkillsFromLiteLLM(String(base).replace(/\/+$/, ""))
+    },
+
     auth: {
       provider,
 
