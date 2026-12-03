@@ -1,7 +1,7 @@
 {
-  "realm": "poc",
+  "realm": "ai-platform",
   "enabled": true,
-  "displayName": "LiteLLM SSO PoC",
+  "displayName": "SSO AI Platform",
   "sslRequired": "none",
   "registrationAllowed": false,
   "loginWithEmailAllowed": true,
@@ -37,7 +37,7 @@
         }
       ],
       "realmRoles": [
-        "default-roles-poc",
+        "default-roles-ai-platform",
         "offline_access",
         "litellm-admin",
         "litellm-user"
@@ -47,7 +47,7 @@
   "clients": [
     {
       "clientId": "open-webui",
-      "name": "Open WebUI",
+      "name": "AI Platform Chat (Open WebUI)",
       "enabled": true,
       "protocol": "openid-connect",
       "publicClient": false,
@@ -98,7 +98,7 @@
     },
     {
       "clientId": "litellm-ui",
-      "name": "LiteLLM Admin UI",
+      "name": "AI Platform Gateway (LiteLLM)",
       "enabled": true,
       "protocol": "openid-connect",
       "publicClient": false,
@@ -149,7 +149,7 @@
     },
     {
       "clientId": "opencode",
-      "name": "opencode CLI",
+      "name": "AI Platform CLI (opencode)",
       "enabled": true,
       "protocol": "openid-connect",
       "publicClient": true,
@@ -193,5 +193,7 @@
         }
       ]
     }
-  ]
+  ],
+  "displayNameHtml": "<span>AI Platform</span>",
+  "loginTheme": "ai-platform"
 }

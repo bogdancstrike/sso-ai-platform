@@ -1,8 +1,8 @@
-name: litellm-keycloak-poc
+name: ai-platform
 
 # All browser-facing URLs use http://localhost:<port>.
 # Containers reach Keycloak at http://keycloak:8080 (back channel). With
-# KC_HOSTNAME_BACKCHANNEL_DYNAMIC, the token "iss" stays http://localhost:8080/realms/poc
+# KC_HOSTNAME_BACKCHANNEL_DYNAMIC, the token "iss" stays http://localhost:8080/realms/ai-platform
 # for both front-channel and back-channel requests, so every component agrees on the issuer.
 
 services:
@@ -22,7 +22,8 @@ services:
       KC_DB_USERNAME: postgres
       KC_DB_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
     volumes:
-      - ./keycloak/realm-poc.json:/opt/keycloak/data/import/realm-poc.json:ro
+      - ./keycloak/realm-ai-platform.json:/opt/keycloak/data/import/realm-ai-platform.json:ro
+      - ./keycloak/themes/ai-platform:/opt/keycloak/themes/ai-platform:ro
     ports:
       - "8080:8080"
     depends_on:
@@ -90,24 +91,24 @@ services:
     command: ["--config", "/app/config.yaml", "--port", "4000"]
     environment:
       DATABASE_URL: postgresql://postgres:${POSTGRES_PASSWORD:-postgres}@postgres:5432/litellm
-      LITELLM_MASTER_KEY: ${LITELLM_MASTER_KEY:-sk-poc-master-key}
-      LITELLM_SALT_KEY: ${LITELLM_SALT_KEY:-sk-poc-salt-key-change-me}
+      LITELLM_MASTER_KEY: ${LITELLM_MASTER_KEY:-sk-ai-platform-master-key}
+      LITELLM_SALT_KEY: ${LITELLM_SALT_KEY:-sk-ai-platform-salt-change-me}
       STORE_MODEL_IN_DB: "False"
       # Username/password login for the LiteLLM admin UI (next to "Login with SSO")
       UI_USERNAME: ${LITELLM_UI_USERNAME:-admin}
       UI_PASSWORD: ${LITELLM_UI_PASSWORD:-admin}
       # --- Keycloak token validation for API calls (custom_auth hook, see litellm/keycloak_auth.py)
-      KEYCLOAK_ISSUER: http://localhost:8080/realms/poc
-      KEYCLOAK_JWKS_URL: http://keycloak:8080/realms/poc/protocol/openid-connect/certs
+      KEYCLOAK_ISSUER: http://localhost:8080/realms/ai-platform
+      KEYCLOAK_JWKS_URL: http://keycloak:8080/realms/ai-platform/protocol/openid-connect/certs
       KEYCLOAK_AUDIENCE: litellm
       KEYCLOAK_ADMIN_ROLE: litellm-admin
       # --- Admin UI SSO via Keycloak (generic OIDC, free for up to 5 users in OSS)
       PROXY_BASE_URL: http://localhost:4000
       GENERIC_CLIENT_ID: litellm-ui
       GENERIC_CLIENT_SECRET: ${LITELLM_UI_CLIENT_SECRET:-litellm-ui-secret}
-      GENERIC_AUTHORIZATION_ENDPOINT: http://localhost:8080/realms/poc/protocol/openid-connect/auth
-      GENERIC_TOKEN_ENDPOINT: http://keycloak:8080/realms/poc/protocol/openid-connect/token
-      GENERIC_USERINFO_ENDPOINT: http://keycloak:8080/realms/poc/protocol/openid-connect/userinfo
+      GENERIC_AUTHORIZATION_ENDPOINT: http://localhost:8080/realms/ai-platform/protocol/openid-connect/auth
+      GENERIC_TOKEN_ENDPOINT: http://keycloak:8080/realms/ai-platform/protocol/openid-connect/token
+      GENERIC_USERINFO_ENDPOINT: http://keycloak:8080/realms/ai-platform/protocol/openid-connect/userinfo
       GENERIC_SCOPE: openid profile email
       GENERIC_CLIENT_USE_PKCE: "true"
       GENERIC_USER_ID_ATTRIBUTE: preferred_username
@@ -135,12 +136,27 @@ services:
       retries: 30
       start_period: 30s
 
+  # One-shot: load the vendored ECC skills (skills/ecc) into LiteLLM's skills store. Idempotent.
+  skills-seed:
+    image: ghcr.io/berriai/litellm:${LITELLM_TAG:-v1.108.0}
+    entrypoint: ["python", "/seed/seed_skills.py", "--dir", "/skills", "--url", "http://litellm:4000"]
+    environment:
+      LITELLM_MASTER_KEY: ${LITELLM_MASTER_KEY:-sk-ai-platform-master-key}
+    volumes:
+      - ./scripts/seed_skills.py:/seed/seed_skills.py:ro
+      - ./skills/ecc:/skills:ro
+    depends_on:
+      litellm:
+        condition: service_healthy
+    restart: "no"
+
   # ---------------------------------------------------------------- Chat UI
   open-webui:
     image: ghcr.io/open-webui/open-webui:${OPEN_WEBUI_TAG:-main}
     environment:
       WEBUI_URL: http://localhost:3000
-      WEBUI_SECRET_KEY: ${WEBUI_SECRET_KEY:-poc-webui-secret}
+      WEBUI_NAME: AI Platform
+      WEBUI_SECRET_KEY: ${WEBUI_SECRET_KEY:-ai-platform-webui-secret}
       ENABLE_OLLAMA_API: "false"
       # LiteLLM is the only backend. With auth_type=system_oauth, Open WebUI forwards
       # the logged-in user's Keycloak access token to LiteLLM, so LiteLLM sees the real user.
@@ -151,10 +167,10 @@ services:
       ENABLE_LOGIN_FORM: "false"
       ENABLE_OAUTH_SIGNUP: "true"
       OAUTH_MERGE_ACCOUNTS_BY_EMAIL: "true"
-      OAUTH_PROVIDER_NAME: Keycloak
+      OAUTH_PROVIDER_NAME: AI Platform SSO
       OAUTH_CLIENT_ID: open-webui
       OAUTH_CLIENT_SECRET: ${OPEN_WEBUI_CLIENT_SECRET:-open-webui-secret}
-      OPENID_PROVIDER_URL: http://keycloak:8080/realms/poc/.well-known/openid-configuration
+      OPENID_PROVIDER_URL: http://keycloak:8080/realms/ai-platform/.well-known/openid-configuration
       OPENID_REDIRECT_URI: http://localhost:3000/oauth/oidc/callback
       OAUTH_SCOPES: openid email profile
       # The Keycloak client enforces PKCE (S256)
