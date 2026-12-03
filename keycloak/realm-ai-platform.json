@@ -195,5 +195,8 @@
     }
   ],
   "displayNameHtml": "<span>AI Platform</span>",
-  "loginTheme": "ai-platform"
+  "loginTheme": "ai-platform",
+  "rememberMe": true,
+  "ssoSessionIdleTimeoutRememberMe": 2592000,
+  "ssoSessionMaxLifespanRememberMe": 2592000
 }

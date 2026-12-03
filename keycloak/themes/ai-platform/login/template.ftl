@@ -1,42 +1,27 @@
+<#--
+  AI Platform login layout (every login-flow page renders through this macro).
+  Split screen: illustration panel (left, hidden on small screens) + form panel (right).
+  Plain CSS, no PatternFly; works in older browsers (tested target: Firefox 73).
+-->
 <#import "footer.ftl" as loginFooter>
 <#macro registrationLayout bodyClass="" displayInfo=false displayMessage=true displayRequiredFields=false>
 <!DOCTYPE html>
-<html class="${properties.kcHtmlClass!}" lang="${lang}"<#if realm.internationalizationEnabled> dir="${(locale.rtl)?then('rtl','ltr')}"</#if>>
-
+<html lang="${lang}"<#if realm.internationalizationEnabled> dir="${(locale.rtl)?then('rtl','ltr')}"</#if>>
 <head>
     <meta charset="utf-8">
     <meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
-
-    <#if properties.meta?has_content>
-        <#list properties.meta?split(' ') as meta>
-            <meta name="${meta?split('==')[0]}" content="${meta?split('==')[1]}"/>
-        </#list>
-    </#if>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <meta name="color-scheme" content="dark light" />
+    <#-- theme: dark by default, "light" remembered in localStorage; applied before first paint (ES5 for old browsers) -->
+    <script>(function(){try{if(window.localStorage&&localStorage.getItem("aip-theme")==="light"){document.documentElement.className+=" aip-light";}}catch(e){}})();</script>
     <title>${msg("loginTitle",(realm.displayName!''))}</title>
     <link rel="icon" type="image/svg+xml" href="${url.resourcesPath}/img/logo.svg" />
-    <#if properties.stylesCommon?has_content>
-        <#list properties.stylesCommon?split(' ') as style>
-            <link href="${url.resourcesCommonPath}/${style}" rel="stylesheet" />
-        </#list>
-    </#if>
     <#if properties.styles?has_content>
         <#list properties.styles?split(' ') as style>
             <link href="${url.resourcesPath}/${style}" rel="stylesheet" />
         </#list>
     </#if>
-    <#if properties.scripts?has_content>
-        <#list properties.scripts?split(' ') as script>
-            <script src="${url.resourcesPath}/${script}" type="text/javascript"></script>
-        </#list>
-    </#if>
-    <script type="importmap">
-        {
-            "imports": {
-                "rfc4648": "${url.resourcesCommonPath}/vendor/rfc4648/rfc4648.js"
-            }
-        }
-    </script>
-    <script src="${url.resourcesPath}/js/menu-button-links.js" type="module"></script>
     <#if scripts??>
         <#list scripts as script>
             <script src="${script}" type="text/javascript"></script>
@@ -44,195 +29,136 @@
     </#if>
     <script type="module">
         import { startSessionPolling } from "${url.resourcesPath}/js/authChecker.js";
-
-        startSessionPolling(
-            "${url.ssoLoginInOtherTabsUrl?no_esc}"
-        );
-    </script>
-    <script type="module">
-        document.addEventListener("click", (event) => {
-            const link = event.target.closest("a[data-once-link]");
-
-            if (!link) {
-                return;
-            }
-
-            if (link.getAttribute("aria-disabled") === "true") {
-                event.preventDefault();
-                return;
-            }
-
-            const { disabledClass } = link.dataset;
-
-            if (disabledClass) {
-                link.classList.add(...disabledClass.trim().split(/\s+/));
-            }
-
-            link.setAttribute("role", "link");
-            link.setAttribute("aria-disabled", "true");
-        });
+        startSessionPolling("${url.ssoLoginInOtherTabsUrl?no_esc}");
     </script>
     <#if authenticationSession??>
         <script type="module">
             import { checkAuthSession } from "${url.resourcesPath}/js/authChecker.js";
-
-            checkAuthSession(
-                "${authenticationSession.authSessionIdHash}"
-            );
+            checkAuthSession("${authenticationSession.authSessionIdHash}");
         </script>
     </#if>
 </head>
 
-<body class="${properties.kcBodyClass!}" data-page-id="login-${pageId}">
-<div class="${properties.kcLoginClass!}">
-    <#-- AI Platform: branded header (animated orb mark + wordmark) replaces the stock realm title -->
-    <div id="kc-header" class="${properties.kcHeaderClass!}">
-        <div id="kc-header-wrapper" class="${properties.kcHeaderWrapperClass!} aip-brand">
-            <svg class="aip-art" viewBox="0 0 400 400" aria-hidden="true">
+<body class="aip-body ${bodyClass}" data-page-id="login-${pageId}">
+<div class="aip-shell">
+
+    <section class="aip-visual" aria-hidden="true">
+        <div class="aip-visual-inner">
+            <svg class="aip-rings" viewBox="0 0 480 480" width="400" height="400">
                 <defs>
-                    <radialGradient id="aipA" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#8CC2FF"/><stop offset="1" stop-color="#2F6BFF"/></radialGradient>
-                    <radialGradient id="aipB" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#B49CFF"/><stop offset="1" stop-color="#6A3FF0"/></radialGradient>
-                    <radialGradient id="aipC" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#7EF0FF"/><stop offset="1" stop-color="#12A7C9"/></radialGradient>
-                    <radialGradient id="aipHalo"><stop offset="0" stop-color="#5B7CFF" stop-opacity=".45"/><stop offset=".55" stop-color="#6A3FF0" stop-opacity=".12"/><stop offset="1" stop-color="#6A3FF0" stop-opacity="0"/></radialGradient>
-                    <linearGradient id="aipRing" x1="0" x2="1"><stop offset="0" stop-color="#8CC2FF" stop-opacity="0"/><stop offset=".5" stop-color="#B49CFF" stop-opacity=".7"/><stop offset="1" stop-color="#7EF0FF" stop-opacity="0"/></linearGradient>
-                    <filter id="aipSoft" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="14"/></filter>
+                    <radialGradient id="aipHalo"><stop offset="0" stop-color="#7C6CF2" stop-opacity=".22"/><stop offset="1" stop-color="#7C6CF2" stop-opacity="0"/></radialGradient>
                 </defs>
-                <circle class="aip-glow" cx="200" cy="200" r="170" fill="url(#aipHalo)"/>
-                <g class="aip-orbit">
-                    <circle cx="200" cy="200" r="150" fill="none" stroke="url(#aipRing)" stroke-width="1.6"/>
-                    <circle cx="350" cy="200" r="7" fill="#7EF0FF"/><circle cx="350" cy="200" r="16" fill="#7EF0FF" opacity=".18"/>
+                <circle cx="240" cy="240" r="210" fill="url(#aipHalo)"/>
+                <g class="aip-ring aip-ring-1">
+                    <circle cx="240" cy="240" r="210" fill="none" stroke="#7C6CF2" stroke-opacity=".30" stroke-width="1.2"/>
+                    <circle cx="450" cy="240" r="6" fill="#7C6CF2"/>
+                    <circle cx="91.5" cy="91.5" r="4.5" fill="#7C6CF2" fill-opacity=".7"/>
                 </g>
-                <g class="aip-orbit aip-rev">
-                    <circle cx="200" cy="200" r="118" fill="none" stroke="#ffffff" stroke-opacity=".12" stroke-width="1.4" stroke-dasharray="2 7"/>
-                    <circle cx="200" cy="82" r="5" fill="#B49CFF"/><circle cx="98" cy="259" r="4" fill="#8CC2FF"/>
+                <g class="aip-ring aip-ring-2">
+                    <circle cx="240" cy="240" r="160" fill="none" stroke="#7C6CF2" stroke-opacity=".42" stroke-width="1.2"/>
+                    <circle cx="240" cy="80" r="5" fill="#9DB8FF"/>
+                    <circle cx="353" cy="353" r="4" fill="#7C6CF2"/>
                 </g>
-                <g class="aip-orbs">
-                    <g filter="url(#aipSoft)" opacity=".75">
-                        <circle cx="200" cy="170" r="46" fill="#2F6BFF"/><circle cx="174" cy="215" r="46" fill="#6A3FF0"/><circle cx="226" cy="215" r="46" fill="#12A7C9"/>
-                    </g>
-                    <g style="isolation:isolate">
-                        <circle class="aip-orb" cx="200" cy="170" r="46" fill="url(#aipA)" style="mix-blend-mode:screen"/>
-                        <circle class="aip-orb" cx="174" cy="215" r="46" fill="url(#aipB)" style="mix-blend-mode:screen"/>
-                        <circle class="aip-orb" cx="226" cy="215" r="46" fill="url(#aipC)" style="mix-blend-mode:screen"/>
-                    </g>
+                <g class="aip-ring aip-ring-3">
+                    <circle cx="240" cy="240" r="112" fill="none" stroke="#7C6CF2" stroke-opacity=".55" stroke-width="1.2"/>
+                    <circle cx="128" cy="240" r="4.5" fill="#8FE9FF"/>
+                </g>
+                <linearGradient id="aipMark" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8FB3FF"/><stop offset=".55" stop-color="#7C6CF2"/><stop offset="1" stop-color="#5FE1F5"/></linearGradient>
+                <#-- center: the AI Platform mark (code brackets + AI spark on an on-prem server stack) -->
+                <g transform="translate(176 176) scale(2)">
+                    <rect x="1" y="1" width="62" height="62" rx="15" fill="#151925" stroke="#2A3145" stroke-width="1"/>
+                    <path d="M22 15 L13 25 L22 35" fill="none" stroke="url(#aipMark)" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+                    <path d="M42 15 L51 25 L42 35" fill="none" stroke="url(#aipMark)" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+                    <path class="aip-spark" d="M32 16.5 C32.8 22.6 34.4 24.2 40.5 25 C34.4 25.8 32.8 27.4 32 33.5 C31.2 27.4 29.6 25.8 23.5 25 C29.6 24.2 31.2 22.6 32 16.5 Z" fill="url(#aipMark)"/>
+                    <rect x="16" y="41.5" width="32" height="7" rx="3.5" fill="none" stroke="#3A4360" stroke-width="1.3"/>
+                    <rect x="16" y="51" width="32" height="7" rx="3.5" fill="none" stroke="#3A4360" stroke-width="1.3"/>
+                    <circle class="aip-led" cx="21" cy="45" r="1.5" fill="#5BD6A2"/>
+                    <circle class="aip-led aip-led-2" cx="21" cy="54.5" r="1.5" fill="#5BD6A2"/>
+                    <path d="M27 45 H42 M27 54.5 H37" stroke="#3A4360" stroke-width="1.3" stroke-linecap="round"/>
                 </g>
             </svg>
-            <div class="aip-badge"><span class="aip-dot"></span>Single sign-on</div>
-            <div class="aip-name">AI Platform</div>
-            <div class="aip-tag">One login for chat, coding agents and the model gateway</div>
+            <h2 class="aip-visual-title">AI Platform</h2>
+            <p class="aip-visual-text">Code with AI agents.<br/>On your own infrastructure.</p>
         </div>
-    </div>
-    <div class="${properties.kcFormCardClass!}">
-        <header class="${properties.kcFormHeaderClass!}">
-            <#if realm.internationalizationEnabled  && locale.supported?size gt 1>
-                <div class="${properties.kcLocaleMainClass!}" id="kc-locale">
-                    <div id="kc-locale-wrapper" class="${properties.kcLocaleWrapperClass!}">
-                        <div id="kc-locale-dropdown" class="menu-button-links ${properties.kcLocaleDropDownClass!}">
-                            <button tabindex="1" id="kc-current-locale-link" aria-label="${msg("languages")}" aria-haspopup="true" aria-expanded="false" aria-controls="language-switch1">${locale.current}</button>
-                            <ul role="menu" tabindex="-1" aria-labelledby="kc-current-locale-link" aria-activedescendant="" id="language-switch1" class="${properties.kcLocaleListClass!}">
-                                <#assign i = 1>
-                                <#list locale.supported as l>
-                                    <li class="${properties.kcLocaleListItemClass!}" role="none">
-                                        <a role="menuitem" id="language-${i}" class="${properties.kcLocaleItemClass!}" href="${l.url}">${l.label}</a>
-                                    </li>
-                                    <#assign i++>
-                                </#list>
-                            </ul>
-                        </div>
-                    </div>
+    </section>
+
+    <main class="aip-panel">
+        <button type="button" id="aip-theme" class="aip-theme-toggle" title="Switch light / dark mode" aria-label="Switch light / dark mode">
+            <svg class="aip-icon-sun" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M4.6 4.6l1.6 1.6M17.8 17.8l1.6 1.6M2.5 12h2.2M19.3 12h2.2M4.6 19.4l1.6-1.6M17.8 6.2l1.6-1.6"/></svg>
+            <svg class="aip-icon-moon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20.5 14.3A8.5 8.5 0 0 1 9.7 3.5a8.5 8.5 0 1 0 10.8 10.8z"/></svg>
+        </button>
+        <div class="aip-card">
+            <div class="aip-brand">
+                <img class="aip-brand-logo" src="${url.resourcesPath}/img/logo.svg" alt="" width="34" height="34"/>
+                <span class="aip-brand-name">AI Platform</span>
+            </div>
+
+            <#if realm.internationalizationEnabled && locale.supported?size gt 1>
+                <div class="aip-locale">
+                    <#list locale.supported as l>
+                        <a href="${l.url}"<#if l.label == locale.current> class="aip-locale-current"</#if>>${l.label}</a>
+                    </#list>
                 </div>
             </#if>
-        <#if !(auth?has_content && auth.showUsername() && !auth.showResetCredentials())>
-            <#if displayRequiredFields>
-                <div class="${properties.kcContentWrapperClass!}">
-                    <div class="${properties.kcLabelWrapperClass!} subtitle">
-                        <span class="subtitle"><span class="required">*</span> ${msg("requiredFields")}</span>
+
+            <header class="aip-header">
+                <#if !(auth?has_content && auth.showUsername() && !auth.showResetCredentials())>
+                    <h1 id="kc-page-title"><#nested "header"></h1>
+                    <p class="aip-subtitle">Please sign in to continue</p>
+                <#else>
+                    <#nested "show-username">
+                    <h1 id="kc-page-title"><#nested "header"></h1>
+                    <div id="kc-username" class="aip-username">
+                        <span id="kc-attempted-username">${auth.attemptedUsername}</span>
+                        <a id="reset-login" href="${url.loginRestartFlowUrl}">${msg("restartLoginTooltip")}</a>
                     </div>
-                    <div class="col-md-10">
-                        <h1 id="kc-page-title"><#nested "header"></h1>
-                    </div>
-                </div>
-            <#else>
-                <h1 id="kc-page-title"><#nested "header"></h1>
-            </#if>
-        <#else>
-            <#if displayRequiredFields>
-                <div class="${properties.kcContentWrapperClass!}">
-                    <div class="${properties.kcLabelWrapperClass!} subtitle">
-                        <span class="subtitle"><span class="required">*</span> ${msg("requiredFields")}</span>
-                    </div>
-                    <div class="col-md-10">
-                        <#nested "show-username">
-                        <div id="kc-username" class="${properties.kcFormGroupClass!}">
-                            <label id="kc-attempted-username">${auth.attemptedUsername}</label>
-                            <a id="reset-login" href="${url.loginRestartFlowUrl}" aria-label="${msg("restartLoginTooltip")}">
-                                <div class="kc-login-tooltip">
-                                    <i class="${properties.kcResetFlowIcon!}"></i>
-                                    <span class="kc-tooltip-text">${msg("restartLoginTooltip")}</span>
-                                </div>
-                            </a>
-                        </div>
-                    </div>
-                </div>
-            <#else>
-                <#nested "show-username">
-                <div id="kc-username" class="${properties.kcFormGroupClass!}">
-                    <label id="kc-attempted-username">${auth.attemptedUsername}</label>
-                    <a id="reset-login" href="${url.loginRestartFlowUrl}" aria-label="${msg("restartLoginTooltip")}">
-                        <div class="kc-login-tooltip">
-                            <i class="${properties.kcResetFlowIcon!}"></i>
-                            <span class="kc-tooltip-text">${msg("restartLoginTooltip")}</span>
-                        </div>
-                    </a>
+                </#if>
+                <#if displayRequiredFields>
+                    <p class="aip-required"><span class="required">*</span> ${msg("requiredFields")}</p>
+                </#if>
+            </header>
+
+            <#if displayMessage && message?has_content && (message.type != 'warning' || !isAppInitiatedAction??)>
+                <div class="aip-alert aip-alert-${message.type}" role="alert">
+                    ${kcSanitize(message.summary)?no_esc}
                 </div>
             </#if>
-        </#if>
-      </header>
-      <div id="kc-content">
-        <div id="kc-content-wrapper">
 
-          <#-- App-initiated actions should not see warning messages about the need to complete the action -->
-          <#-- during login.                                                                               -->
-          <#if displayMessage && message?has_content && (message.type != 'warning' || !isAppInitiatedAction??)>
-              <div class="alert-${message.type} ${properties.kcAlertClass!} pf-m-<#if message.type = 'error'>danger<#else>${message.type}</#if>">
-                  <div class="pf-c-alert__icon">
-                      <#if message.type = 'success'><span class="${properties.kcFeedbackSuccessIcon!}"></span></#if>
-                      <#if message.type = 'warning'><span class="${properties.kcFeedbackWarningIcon!}"></span></#if>
-                      <#if message.type = 'error'><span class="${properties.kcFeedbackErrorIcon!}"></span></#if>
-                      <#if message.type = 'info'><span class="${properties.kcFeedbackInfoIcon!}"></span></#if>
-                  </div>
-                      <span class="${properties.kcAlertTitleClass!}">${kcSanitize(message.summary)?no_esc}</span>
-              </div>
-          </#if>
+            <#nested "form">
 
-          <#nested "form">
+            <#if auth?has_content && auth.showTryAnotherWayLink()>
+                <form id="kc-select-try-another-way-form" action="${url.loginAction}" method="post">
+                    <input type="hidden" name="tryAnotherWay" value="on"/>
+                    <a href="#" id="try-another-way" class="aip-link"
+                       onclick="document.forms['kc-select-try-another-way-form'].submit();return false;">${msg("doTryAnotherWay")}</a>
+                </form>
+            </#if>
 
-          <#if auth?has_content && auth.showTryAnotherWayLink()>
-              <form id="kc-select-try-another-way-form" action="${url.loginAction}" method="post">
-                  <div class="${properties.kcFormGroupClass!}">
-                      <input type="hidden" name="tryAnotherWay" value="on"/>
-                      <a href="#" id="try-another-way"
-                         onclick="document.forms['kc-select-try-another-way-form'].requestSubmit();return false;">${msg("doTryAnotherWay")}</a>
-                  </div>
-              </form>
-          </#if>
+            <#nested "socialProviders">
 
-          <#nested "socialProviders">
+            <#if displayInfo>
+                <div id="kc-info" class="aip-info">
+                    <#nested "info">
+                </div>
+            </#if>
 
-          <#if displayInfo>
-              <div id="kc-info" class="${properties.kcSignUpClass!}">
-                  <div id="kc-info-wrapper" class="${properties.kcInfoAreaWrapperClass!}">
-                      <#nested "info">
-                  </div>
-              </div>
-          </#if>
+            <@loginFooter.content/>
         </div>
-      </div>
-
-      <@loginFooter.content/>
-    </div>
-    <footer class="aip-footer">Open WebUI &middot; opencode &middot; LiteLLM &mdash; secured by Keycloak</footer>
-  </div>
+        <p class="aip-legal">Protected by single sign-on</p>
+    </main>
+</div>
+<script>
+(function () {
+    var btn = document.getElementById("aip-theme");
+    if (!btn) { return; }
+    btn.onclick = function () {
+        var html = document.documentElement;
+        var light = !/(^|\s)aip-light(\s|$)/.test(html.className);
+        html.className = light ? (html.className + " aip-light") : html.className.replace(/(^|\s)aip-light(?=\s|$)/g, "");
+        try { localStorage.setItem("aip-theme", light ? "light" : "dark"); } catch (e) {}
+    };
+})();
+</script>
 </body>
 </html>
 </#macro>

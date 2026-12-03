@@ -47,6 +47,15 @@ for s in steps:
         os.write(fd, {"enter": b"\r", "esc": b"\x1b", "tab": b"\t"}[arg]); pump(0.3)
     elif kind == "wait":
         pump(float(arg))
+    elif kind == "mark":
+        mark = len(text())  # later "absent" checks only look at output after this point
+    elif kind == "absent":
+        pump(1)
+        found = re.search(arg, text()[globals().get("mark", 0):])
+        print(f"[{'FAIL' if found else 'PASS'}] absent /{arg}/")
+        if found:
+            rc = 1
+            break
     elif kind == "expect":
         pat, _, to = arg.partition("@")
         start = len(text())
