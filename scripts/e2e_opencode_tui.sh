@@ -17,10 +17,11 @@ if os.path.exists(p):
 PY
 PATH="$FAKEBIN:$PATH" python3 scripts/tui_driver.py "$WORK" \
   "expect:Type /login to sign in with Keycloak@30" \
-  "mark:" "type:/models" "wait:1.5" "key:enter" "expect:Qwen2.5 3B@15" "absent:Free|Big Pickle" "key:esc" \
+  "mark:" "type:/models" "wait:1.5" "key:enter" "expect:Qwen3.5 9B@15" "absent:Free|Big Pickle" "key:esc" \
   "type:What is 2+2?" "key:enter" "expect:Not logged in\. Type /login in opencode@60" \
   "type:/login" "wait:1.5" "key:enter" "expect:Logged in@60" \
-  "type:What is the capital of France? Answer with one word." "key:enter" "expect:Paris@120" \
+  "type:What is the capital of France? Answer with one word." "key:enter" "expect:Paris@180" \
+  "mark:" "type:Load your Django security skill and give me two short recommendations from it." "key:enter" "expect:django-security@240" \
   "type:/logout" "wait:1.5" "key:enter" "expect:Keycloak session revoked@30"
 # skills come from LiteLLM: the plugin syncs them into opencode's skill folder
 COUNT=$(opencode debug skill 2>/dev/null > "$WORK/skills.json"; python3 -c "import json,sys;print(sum(1 for s in json.load(open(sys.argv[1])) if 'ai-platform-skills' in s['location']))" "$WORK/skills.json")

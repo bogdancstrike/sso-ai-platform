@@ -12,19 +12,30 @@
         "apiKey": "login-required"
       },
       "models": {
-        "qwen2.5-3b": {
-          "name": "Qwen2.5 3B",
+        "qwen3.5-9b": {
+          "name": "Qwen3.5 9B",
           "tool_call": true,
           "limit": {
-            "context": 32768,
-            "output": 4096
+            "context": 65536,
+            "output": 8192
+          },
+          "reasoning": true,
+          "attachment": true,
+          "modalities": {
+            "input": [
+              "text",
+              "image"
+            ],
+            "output": [
+              "text"
+            ]
           }
         }
       }
     }
   },
-  "model": "ai-platform/qwen2.5-3b",
-  "small_model": "ai-platform/qwen2.5-3b",
+  "model": "ai-platform/qwen3.5-9b",
+  "small_model": "ai-platform/qwen3.5-9b",
   "share": "disabled",
   "autoupdate": false,
   "permission": {

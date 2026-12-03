@@ -72,8 +72,8 @@ def main() -> None:
     check("logged-in user", s == 200, f"{me.get('email')} role={me.get('role')}")
     s, models = api("/api/models")
     ids = [m["id"] for m in models.get("data", [])] if s == 200 else models
-    check("models visible through LiteLLM", s == 200 and "qwen2.5-3b" in ids, str(ids))
-    s, r = api("/api/chat/completions", {"model": "qwen2.5-3b", "stream": False,
+    check("models visible through LiteLLM", s == 200 and "qwen3.5-9b" in ids, str(ids))
+    s, r = api("/api/chat/completions", {"model": "qwen3.5-9b", "stream": False,
                                           "messages": [{"role": "user", "content": "Say hello in Romanian, one word."}]})
     check("chat completion via open-webui -> litellm", s == 200,
           repr(r["choices"][0]["message"]["content"]) if s == 200 else str(r))

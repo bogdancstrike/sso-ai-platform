@@ -19,7 +19,10 @@
  *   KEYCLOAK_CALLBACK_PORT default 19876                             (option: port)
  *   provider id         default ai-platform                          (option: provider)
  */
-import type { Plugin } from "@opencode-ai/plugin"
+// Self-contained: the few opencode plugin types we use are declared here instead of importing
+// "@opencode-ai/plugin", so this file has no package dependency at all.
+type PluginInput = { client: { auth: { set(args: { path: { id: string }; body: Record<string, unknown> }): Promise<unknown> } } }
+type Plugin = (input: PluginInput, options?: Record<string, any>) => Promise<Record<string, any>>
 import { createHash } from "node:crypto"
 import { mkdir, readdir, readFile, rm, stat, writeFile } from "node:fs/promises"
 import os from "node:os"

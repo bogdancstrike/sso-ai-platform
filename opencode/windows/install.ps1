@@ -7,7 +7,7 @@
     opencode.json                     provider "ai-platform" merged in (existing settings kept, backup made)
     tui.json                          TUI plugin registered (existing settings kept, backup made)
   Air-gapped: plugin runtime packages come from ..\..\airgap\dependencies\npm (no npm needed);
-              -WithBinaries also installs opencode + ripgrep from ..\..\airgap\dependencies\opencode;
+              -WithBinaries also installs opencode from ..\..\airgap\dependencies\opencode;
               -Airgap = -WithBinaries + offline environment (no model catalog / LSP download / self-update).
 
   Usage:  powershell -ExecutionPolicy Bypass -File .\install.ps1 [-LiteLLMUrl http://host:4000] [-WithBinaries] [-Airgap]
@@ -67,7 +67,13 @@ function Read-JsonFile($path) {
 
 function Merge-JsonFile($target, $source) {
   if (Test-Path $target) { Copy-Item $target "$target.bak.$Stamp" -Force }
-  $merged = Merge-Hash (Read-JsonFile $target) (Read-JsonFile $source)
+  $dst = Read-JsonFile $target
+  $src = Read-JsonFile $source
+  # the platform owns the "ai-platform" provider: replace it wholesale (drops models that no longer exist)
+  if ($src.Contains("provider") -and $src["provider"].Contains("ai-platform") -and $dst.Contains("provider")) {
+    $dst["provider"].Remove("ai-platform")
+  }
+  $merged = Merge-Hash $dst $src
   if ($merged.Contains("provider") -and $merged["provider"].Contains("ai-platform")) {
     $merged["provider"]["ai-platform"]["options"]["baseURL"] = $LiteLLMUrl.TrimEnd("/") + "/v1"
     # skills are synced from LiteLLM into this cache folder by the plugin
@@ -88,19 +94,14 @@ Merge-JsonFile (Join-Path $CfgDir "tui.json")      (Join-Path $Here "tui.json")
 $Deps = Join-Path $Here "..\..\airgap\dependencies"
 if ($Airgap) { $WithBinaries = $true }
 
-# Air-gap (optional): opencode + ripgrep from the bundle into %USERPROFILE%\.opencode\bin
+# Air-gap (optional): opencode from the bundle into %USERPROFILE%\.opencode\bin
 if ($WithBinaries) {
   $Bin = Join-Path $env:USERPROFILE ".opencode\bin"
   New-Item -ItemType Directory -Force -Path $Bin | Out-Null
   Expand-Archive -Path (Join-Path $Deps "opencode\opencode-windows-x64.zip") -DestinationPath $Bin -Force
-  $rgZip = Get-ChildItem (Join-Path $Deps "opencode") -Filter "ripgrep-*-x86_64-pc-windows-msvc.zip" | Select-Object -First 1
-  $tmp = Join-Path ([System.IO.Path]::GetTempPath()) ("aip-rg-" + [guid]::NewGuid())
-  Expand-Archive -Path $rgZip.FullName -DestinationPath $tmp -Force
-  Get-ChildItem $tmp -Recurse -Filter "rg.exe" | Select-Object -First 1 | Copy-Item -Destination $Bin -Force
-  Remove-Item -Recurse -Force $tmp
   $userPath = [Environment]::GetEnvironmentVariable("Path", "User")
   if (($userPath -split ";") -notcontains $Bin) { [Environment]::SetEnvironmentVariable("Path", "$userPath;$Bin", "User") }
-  Write-Host "installed  $Bin\opencode.exe and $Bin\rg.exe (added to your user PATH; open a new terminal)"
+  Write-Host "installed  $Bin\opencode.exe (added to your user PATH; open a new terminal)"
 }
 
 # Air-gap: plugin runtime packages (@opencode-ai/plugin + deps) from the bundle into every opencode config dir.

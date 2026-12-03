@@ -54,12 +54,12 @@ services:
 
   # ---------------------------------------------------------------- Model
   ollama:
-    image: ollama/ollama:${OLLAMA_TAG:-0.17.7}
+    image: ollama/ollama:${OLLAMA_TAG:-0.40.19}
     volumes:
       - ollama:/root/.ollama
     environment:
       OLLAMA_KEEP_ALIVE: 24h
-      OLLAMA_CONTEXT_LENGTH: ${OLLAMA_CONTEXT_LENGTH:-32768}
+      OLLAMA_CONTEXT_LENGTH: ${OLLAMA_CONTEXT_LENGTH:-65536}
     # GPU is optional. Without an NVIDIA GPU, start with:
     #   docker compose -f docker-compose.yml -f docker-compose.cpu.yml up -d
     deploy:
@@ -76,10 +76,10 @@ services:
       retries: 10
 
   ollama-pull:
-    image: ollama/ollama:${OLLAMA_TAG:-0.17.7}
+    image: ollama/ollama:${OLLAMA_TAG:-0.40.19}
     # Pull only when missing: on an air-gapped server the weights are restored beforehand
     # (docs/AIRGAP.md) and nothing is fetched.
-    entrypoint: ["sh", "-c", "ollama show ${OLLAMA_MODEL:-qwen2.5:3b} >/dev/null 2>&1 && echo 'model present' || ollama pull ${OLLAMA_MODEL:-qwen2.5:3b}"]
+    entrypoint: ["sh", "-c", "ollama show ${OLLAMA_MODEL:-qwen3.5:9b} >/dev/null 2>&1 && echo 'model present' || ollama pull ${OLLAMA_MODEL:-qwen3.5:9b}"]
     environment:
       OLLAMA_HOST: http://ollama:11434
     depends_on:

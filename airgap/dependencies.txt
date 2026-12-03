@@ -15,7 +15,7 @@
 # docker-compose.yml uses, saved with `docker save | gzip`.
 image | quay.io/keycloak/keycloak:26.4     | sha256:9409c59bdfb65dbffa20b11e6f18b8abb9281d480c7ca402f51ed3d5977e6007 | quay.io   | images/keycloak-26.4.tar.gz
 image | postgres:17-alpine                 | sha256:b0f9560a2de083e2cc7382e75f808c7381a32852a7ec49117deedb300e552b24 | docker.io | images/postgres-17-alpine.tar.gz
-image | ollama/ollama:0.17.7               | sha256:0ff452f6a4c3c5bb4ab063a1db190b261d5834741a519189ed5301d50e4434d1 | docker.io | images/ollama-0.17.7.tar.gz
+image | ollama/ollama:0.40.19              | sha256:7e8c7ba387b11b09dcce1eff1118b1ab433564ed263434a7730c209f2ee346f4 | docker.io | images/ollama-0.40.19.tar.gz
 image | ghcr.io/berriai/litellm:v1.108.0   | sha256:c560d317136880ea92d62334d4367ab10955b1af189dd3ea24f6551290b1d6c1 | ghcr.io   | images/litellm-v1.108.0.tar.gz
 image | ghcr.io/open-webui/open-webui:main | sha256:ff7f7cbb4545aacec2c22d085b2bc406b299c119bd98747421124a1a6c03795f | ghcr.io   | images/open-webui-0.13.5.tar.gz
 
@@ -23,9 +23,6 @@ image | ghcr.io/open-webui/open-webui:main | sha256:ff7f7cbb4545aacec2c22d085b2b
 binary | opencode-linux-x64          | v1.19.6 | https://github.com/sst/opencode/releases/download/v1.19.6/opencode-linux-x64.tar.gz          | opencode/opencode-linux-x64.tar.gz
 binary | opencode-linux-x64-baseline | v1.19.6 | https://github.com/sst/opencode/releases/download/v1.19.6/opencode-linux-x64-baseline.tar.gz | opencode/opencode-linux-x64-baseline.tar.gz
 binary | opencode-windows-x64        | v1.19.6 | https://github.com/sst/opencode/releases/download/v1.19.6/opencode-windows-x64.zip            | opencode/opencode-windows-x64.zip
-# opencode uses ripgrep for file search and downloads it on first use when it is not on PATH.
-binary | ripgrep-linux-x64           | 16.0.0  | https://github.com/BurntSushi/ripgrep/releases/download/16.0.0/ripgrep-16.0.0-x86_64-unknown-linux-musl.tar.gz | opencode/ripgrep-16.0.0-x86_64-unknown-linux-musl.tar.gz
-binary | ripgrep-windows-x64         | 16.0.0  | https://github.com/BurntSushi/ripgrep/releases/download/16.0.0/ripgrep-16.0.0-x86_64-pc-windows-msvc.zip       | opencode/ripgrep-16.0.0-x86_64-pc-windows-msvc.zip
 
 # ---------------------------------------------------------------- opencode plugin runtime packages
 # opencode installs @opencode-ai/plugin into its config folder at start-up (from npm). Bundled here as the
@@ -40,7 +37,7 @@ git | ecc | 4adeee6732a12d1540f49a4d50a38ce8c97f9a53 | https://github.com/affaan
 
 # ---------------------------------------------------------------- Model weights (NOT downloaded)
 # Provide them separately (docs/AIRGAP.md, "Model weights").
-model | qwen2.5:3b | Ollama library tag qwen2.5:3b (~1.9 GB) | https://ollama.com/library/qwen2.5 | (not included)
+model | qwen3.5:9b | Ollama library tag qwen3.5:9b (~6.6 GB Q4_K_M, requires Ollama >= 0.40) | https://ollama.com/library/qwen3.5 | (not included)
 
 # ---------------------------------------------------------------- Already inside this repository (no download)
 # keycloak/realm-ai-platform.json, keycloak/themes/ai-platform  (login theme: no external fonts or CDNs)

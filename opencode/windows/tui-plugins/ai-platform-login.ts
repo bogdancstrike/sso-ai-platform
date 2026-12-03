@@ -10,7 +10,22 @@
  *
  * Registered in ~/.config/opencode/tui.json:  { "plugin": ["./tui-plugins/ai-platform-login.ts"] }
  */
-import type { TuiPlugin, TuiPluginApi } from "@opencode-ai/plugin/tui"
+// Self-contained: the opencode TUI plugin API surface we use, declared locally instead of importing
+// "@opencode-ai/plugin/tui", so this file has no package dependency at all.
+type Toast = { variant?: "info" | "success" | "warning" | "error"; title?: string; message: string; duration?: number }
+type TuiPluginApi = {
+  client: {
+    provider: { oauth: {
+      authorize(a: { providerID: string; method?: number }): Promise<{ data?: { url: string }; error?: unknown }>
+      callback(a: { providerID: string; method?: number }): Promise<{ error?: unknown }>
+    } }
+    auth: { remove(a: { providerID: string }): Promise<unknown> }
+    instance: { dispose(): Promise<unknown> }
+  }
+  ui: { toast(t: Toast): void; dialog: { clear(): void } }
+  keymap: { registerLayer(layer: unknown): unknown }
+}
+type TuiPlugin = (api: TuiPluginApi, options?: Record<string, unknown>) => Promise<void>
 import { readFile } from "node:fs/promises"
 import os from "node:os"
 import path from "node:path"

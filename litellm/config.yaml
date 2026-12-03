@@ -1,10 +1,13 @@
 model_list:
-  - model_name: qwen2.5-3b
+  - model_name: qwen3.5-9b
     litellm_params:
-      model: ollama_chat/qwen2.5:3b
+      model: ollama_chat/qwen3.5:9b
       api_base: http://ollama:11434
+      # Qwen 3.5 9B: tool calling, thinking, vision; 64k context (OLLAMA_CONTEXT_LENGTH; opencode + 328 skills needs ~50k)
     model_info:
       supports_function_calling: true
+      supports_vision: true
+      max_input_tokens: 65536
 
 litellm_settings:
   drop_params: true

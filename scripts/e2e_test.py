@@ -110,7 +110,7 @@ def main() -> None:
     check("litellm /v1/models with keycloak token", s == 200, str([m["id"] for m in r.get("data", [])]))
 
     s, r = litellm("/v1/chat/completions", tok["access_token"], {
-        "model": "qwen2.5-3b", "messages": [{"role": "user", "content": "What is the capital of France? One word."}],
+        "model": "qwen3.5-9b", "messages": [{"role": "user", "content": "What is the capital of France? One word."}],
     })
     check("litellm chat completion", s == 200, repr(r.get("choices", [{}])[0].get("message", {}).get("content", r)))
 

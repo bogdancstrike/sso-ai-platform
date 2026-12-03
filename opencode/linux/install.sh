@@ -7,7 +7,7 @@
 #   opencode.json                    provider "ai-platform" merged in (existing settings kept, backup made)
 #   tui.json                         TUI plugin registered (existing settings kept, backup made)
 # Air-gapped: plugin runtime packages come from ../../airgap/dependencies/npm (no npm needed);
-#             --with-binaries also installs opencode + ripgrep from ../../airgap/dependencies/opencode;
+#             --with-binaries also installs opencode from ../../airgap/dependencies/opencode;
 #             --airgap = --with-binaries + offline environment (no model catalog / LSP download / self-update).
 #
 # Usage: ./install.sh [--with-binaries | --airgap]   (env KEYCLOAK_ISSUER / LITELLM_URL to point at another deployment)
@@ -40,6 +40,9 @@ def merge(a, b):
         else:
             a[k] = v
     return a
+# the platform owns the "ai-platform" provider: replace it wholesale (drops models that no longer exist)
+if "ai-platform" in src.get("provider", {}):
+    dst.setdefault("provider", {}).pop("ai-platform", None)
 out = merge(dst, src)
 prov = out.get("provider", {}).get("ai-platform")
 if prov:
@@ -61,15 +64,13 @@ merge_json "$CFG_DIR/tui.json" "$HERE/tui.json"
 DEPS="$HERE/../../airgap/dependencies"
 MODE="${1:-}"   # "" | --with-binaries | --airgap (= binaries + offline environment)
 
-# Air-gap (optional): opencode + ripgrep from the bundle into ~/.opencode/bin
+# Air-gap (optional): opencode from the bundle into ~/.opencode/bin
 if [[ "$MODE" == "--with-binaries" || "$MODE" == "--airgap" ]]; then
   BIN="$HOME/.opencode/bin"; mkdir -p "$BIN"
   OC="$DEPS/opencode/opencode-linux-x64.tar.gz"
   grep -q avx2 /proc/cpuinfo 2>/dev/null || OC="$DEPS/opencode/opencode-linux-x64-baseline.tar.gz"
   tar -xzf "$OC" -C "$BIN" && chmod +x "$BIN/opencode"
-  RG_TGZ="$(ls "$DEPS"/opencode/ripgrep-*-x86_64-unknown-linux-musl.tar.gz | head -1)"
-  tar -xzf "$RG_TGZ" -C "$BIN" --strip-components=1 --wildcards '*/rg' && chmod +x "$BIN/rg"
-  echo "installed  $BIN/opencode ($("$BIN/opencode" --version 2>/dev/null)) and $BIN/rg"
+  echo "installed  $BIN/opencode ($("$BIN/opencode" --version 2>/dev/null))"
 fi
 
 # Air-gap: plugin runtime packages (@opencode-ai/plugin + deps) from the bundle into every opencode config dir.
