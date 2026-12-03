@@ -5,9 +5,13 @@ Each sub-directory containing a SKILL.md is zipped (<name>/SKILL.md + its files)
 to LiteLLM's DB-backed skills store (POST /v1/skills, custom_llm_provider=litellm_proxy).
 Skills whose display_title already exists are skipped, so re-running is safe.
 
+It also registers every skill in LiteLLM's Claude Code plugin marketplace (/claude-code/plugins),
+which is what the LiteLLM admin UI "Skills" page lists. Those entries point at the skill folder in a
+git repository (ECC_GIT_URL, default the upstream ECC repo; set it to an internal mirror when air-gapped).
+
 Usage:
   python3 scripts/seed_skills.py [--dir skills/ecc] [--url http://localhost:4000] [--key sk-...]
-Env: LITELLM_URL, LITELLM_MASTER_KEY, SKILLS_DIR
+Env: LITELLM_URL, LITELLM_MASTER_KEY, SKILLS_DIR, ECC_GIT_URL, ECC_GIT_PATH_PREFIX (default "skills")
 """
 from __future__ import annotations
 
@@ -74,6 +78,44 @@ def existing_titles(base: str, key: str) -> set[str]:
     return {s["display_title"] for s in page.get("data", [])}
 
 
+def register_marketplace(base: str, key: str, skills: list[Path]) -> None:
+    """Register each skill in the Claude Code marketplace (shown on the LiteLLM UI "Skills" page)."""
+    git_url = os.getenv("ECC_GIT_URL", "https://github.com/affaan-m/ecc.git")
+    prefix = os.getenv("ECC_GIT_PATH_PREFIX", "skills").strip("/")
+    try:
+        listing = request(f"{base}/claude-code/plugins?limit=5000", key)
+    except urllib.error.HTTPError as e:
+        print(f"marketplace: listing failed ({e.code}), skipped", file=sys.stderr)
+        return
+    items = listing.get("plugins", listing.get("data", listing)) if isinstance(listing, dict) else listing
+    have = {p["name"] for p in items} if isinstance(items, list) else set()
+    created = failed = 0
+    for d in skills:
+        meta = frontmatter((d / "SKILL.md").read_text(encoding="utf-8", errors="ignore"))
+        name = re.sub(r"[^a-z0-9-]+", "-", (meta.get("name") or d.name).lower()).strip("-")
+        if name in have:
+            continue
+        body = json.dumps({
+            "name": name,
+            "description": meta.get("description", "")[:1000],
+            "source": {"source": "git-subdir", "url": git_url, "path": f"{prefix}/{d.name}"},
+            "category": "ecc", "domain": "Engineering", "namespace": "ecc",
+            "author": {"name": "ECC (affaan-m/ecc)"}, "homepage": "https://github.com/affaan-m/ecc",
+            "keywords": ["ecc", "skill"],
+        }).encode()
+        try:
+            request(f"{base}/claude-code/plugins", key, body, "application/json")
+            try:
+                request(f"{base}/claude-code/plugins/{name}/enable", key, b"{}", "application/json")
+            except urllib.error.HTTPError:
+                pass
+            created += 1
+        except urllib.error.HTTPError as e:
+            failed += 1
+            print(f"  ! marketplace {name}: {e.code} {e.read()[:200]!r}", file=sys.stderr)
+    print(f"marketplace: {len(skills)} skills, {created} registered, {len(have)} already present, {failed} failed")
+
+
 def wait_ready(base: str, timeout: int = 300) -> None:
     deadline = time.time() + timeout
     while time.time() < deadline:
@@ -115,6 +157,7 @@ def main() -> None:
             failed += 1
             print(f"  ! {title}: {e.code} {e.read()[:200]!r}", file=sys.stderr)
     print(f"skills: {len(skills)} found, {created} created, {skipped} already present, {failed} failed")
+    register_marketplace(base, a.key, skills)
     sys.exit(1 if failed else 0)
 
 
