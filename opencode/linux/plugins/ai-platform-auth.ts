@@ -96,6 +96,21 @@ function unzip(buf: Buffer): { name: string; data: Buffer }[] {
   return out
 }
 
+// opencode lists every skill's name + description in the system prompt. With hundreds of skills that
+// list alone costs ~25k tokens, so the description in the synced copy is shortened (the SKILL.md body,
+// which the model reads when it loads a skill, is untouched). 0 disables shortening.
+const DESCRIPTION_MAX = Number(process.env.AI_PLATFORM_SKILL_DESCRIPTION_MAX ?? 160)
+
+function shortenDescription(md: string): string {
+  if (!DESCRIPTION_MAX) return md
+  return md.replace(/^(---\r?\n[\s\S]*?^)description:[ \t]*(.*)$/m, (all, head, value) => {
+    let d = String(value).trim().replace(/^["']|["']$/g, "")
+    if (d.length <= DESCRIPTION_MAX) return all
+    d = d.slice(0, DESCRIPTION_MAX).replace(/\s+\S*$/, "") + "…"
+    return `${head}description: ${JSON.stringify(d)}`
+  })
+}
+
 async function syncSkillsFromLiteLLM(litellm: string): Promise<string | undefined> {
   const root = cacheRoot()
   try {
@@ -110,7 +125,8 @@ async function syncSkillsFromLiteLLM(litellm: string): Promise<string | undefine
         wanted.add(s.name)
         const dir = path.join(root, s.name)
         const stamp = path.join(dir, ".digest")
-        if (s.digest && (await readFile(stamp, "utf8").catch(() => "")) === s.digest) continue
+        const tag = `${s.digest}|d${DESCRIPTION_MAX}`
+        if (s.digest && (await readFile(stamp, "utf8").catch(() => "")) === tag) continue
         try {
           const buf = Buffer.from(await (await fetch(s.url, { signal: AbortSignal.timeout(15000) })).arrayBuffer())
           if (s.digest?.startsWith("sha256:")) {
@@ -122,9 +138,9 @@ async function syncSkillsFromLiteLLM(litellm: string): Promise<string | undefine
             const target = path.resolve(dir, f.name)
             if (!target.startsWith(dir + path.sep)) continue // zip-slip guard
             await mkdir(path.dirname(target), { recursive: true })
-            await writeFile(target, f.data)
+            await writeFile(target, path.basename(target) === "SKILL.md" ? shortenDescription(f.data.toString("utf8")) : f.data)
           }
-          if (s.digest) await writeFile(stamp, s.digest)
+          if (s.digest) await writeFile(stamp, tag)
         } catch (e) {
           console.error(`[ai-platform-auth] skill ${s.name}: ${e}`)
         }

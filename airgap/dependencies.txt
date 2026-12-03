@@ -31,9 +31,10 @@ binary | opencode-windows-x64        | v1.19.6 | https://github.com/sst/opencode
 npm | @opencode-ai/plugin | 1.19.6 | https://registry.npmjs.org | npm/opencode-config-node_modules.tar.gz
 
 # ---------------------------------------------------------------- Skills
-# The skills themselves are vendored in skills/ecc (MIT). The git bundle is for an internal git mirror,
+# The curated skills (69) are vendored in skills/ecc (MIT, from affaan-m/ecc @ 4adeee6). The bundle is a small git
+# repository built from that folder (skills/<name>/ + LICENSE) for the internal git mirror behind ECC_GIT_URL,
 # so the LiteLLM "Skills" marketplace entries (git-subdir sources) resolve without internet.
-git | ecc | 4adeee6732a12d1540f49a4d50a38ce8c97f9a53 | https://github.com/affaan-m/ecc.git | git/ecc.bundle
+git | ecc-skills | built from skills/ecc | local:skills/ecc | git/ecc-skills.bundle
 
 # ---------------------------------------------------------------- Model weights (NOT downloaded)
 # Provide them separately (docs/AIRGAP.md, "Model weights").
@@ -43,5 +44,5 @@ model | qwen3.5:9b | Ollama library tag qwen3.5:9b (~6.6 GB Q4_K_M, requires Oll
 # keycloak/realm-ai-platform.json, keycloak/themes/ai-platform  (login theme: no external fonts or CDNs)
 # litellm/config.yaml, litellm/keycloak_auth.py                 (uses only packages inside the LiteLLM image)
 # opencode/linux, opencode/windows                              (plugins use only Node/Bun built-ins)
-# skills/ecc                                                    (328 ECC skills, MIT)
+# skills/ecc                                                    (69 curated ECC developer skills, MIT)
 # scripts/*.py                                                  (Python standard library only)

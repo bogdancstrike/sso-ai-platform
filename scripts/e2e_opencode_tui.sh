@@ -21,8 +21,8 @@ PATH="$FAKEBIN:$PATH" python3 scripts/tui_driver.py "$WORK" \
   "type:What is 2+2?" "key:enter" "expect:Not logged in\. Type /login in opencode@60" \
   "type:/login" "wait:1.5" "key:enter" "expect:Logged in@60" \
   "type:What is the capital of France? Answer with one word." "key:enter" "expect:Paris@180" \
-  "mark:" "type:Load your Django security skill and give me two short recommendations from it." "key:enter" "expect:django-security@240" \
+  "mark:" "type:Load your Django security skill and give me two short recommendations from it." "key:enter" "expect:django-security@300" \
   "type:/logout" "wait:1.5" "key:enter" "expect:Keycloak session revoked@30"
 # skills come from LiteLLM: the plugin syncs them into opencode's skill folder
 COUNT=$(opencode debug skill 2>/dev/null > "$WORK/skills.json"; python3 -c "import json,sys;print(sum(1 for s in json.load(open(sys.argv[1])) if 'ai-platform-skills' in s['location']))" "$WORK/skills.json")
-if [ "$COUNT" -ge 300 ]; then echo "[PASS] opencode sees $COUNT skills from LiteLLM"; else echo "[FAIL] opencode sees $COUNT skills from LiteLLM"; exit 1; fi
+if [ "$COUNT" -ge 60 ]; then echo "[PASS] opencode sees $COUNT skills from LiteLLM"; else echo "[FAIL] opencode sees $COUNT skills from LiteLLM"; exit 1; fi

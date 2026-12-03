@@ -101,6 +101,21 @@ def do_npm(e: dict, dest: Path) -> None:
 
 
 def do_git(e: dict, dest: Path) -> None:
+    if e["source"].startswith("local:"):
+        # build a small repository from a folder of this repo (e.g. the curated skills)
+        src = HERE.parent / e["source"][len("local:"):]
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = Path(tmp) / "repo"
+            shutil.copytree(src, repo / "skills", ignore=shutil.ignore_patterns("LICENSE", "SOURCE.txt"))
+            for extra in ("LICENSE", "SOURCE.txt"):
+                if (src / extra).exists():
+                    shutil.copy2(src / extra, repo / extra)
+            git = ["git", "-C", str(repo), "-c", "user.name=ai-platform", "-c", "user.email=ai-platform@localhost"]
+            run(["git", "init", "--quiet", "-b", "main", str(repo)])
+            run(git + ["add", "-A"])
+            run(git + ["commit", "--quiet", "-m", "AI Platform curated skills"])
+            run(git + ["bundle", "create", str(dest), "--all"])
+        return
     with tempfile.TemporaryDirectory() as tmp:
         repo = Path(tmp) / "repo"
         run(["git", "clone", "--quiet", "--no-checkout", e["source"], str(repo)])

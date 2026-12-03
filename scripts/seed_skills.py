@@ -10,7 +10,7 @@ which is what the LiteLLM admin UI "Skills" page lists. Those entries point at t
 git repository (ECC_GIT_URL, default the upstream ECC repo; set it to an internal mirror when air-gapped).
 
 Usage:
-  python3 scripts/seed_skills.py [--dir skills/ecc] [--url http://localhost:4000] [--key sk-...]
+  python3 scripts/seed_skills.py [--dir skills/ecc] [--url http://localhost:4000] [--key sk-...] [--prune]
 Env: LITELLM_URL, LITELLM_MASTER_KEY, SKILLS_DIR, ECC_GIT_URL, ECC_GIT_PATH_PREFIX (default "skills")
 """
 from __future__ import annotations
@@ -72,13 +72,18 @@ def request(url: str, key: str, data: bytes | None = None, ctype: str | None = N
         return json.load(r)
 
 
-def existing_titles(base: str, key: str) -> set[str]:
-    # The litellm_proxy skills store ignores after_id, so fetch one large page.
+def existing_skills(base: str, key: str) -> dict[str, str]:
+    """display_title -> skill id. The litellm_proxy store ignores after_id, so fetch one large page."""
     page = request(f"{base}/v1/skills?custom_llm_provider=litellm_proxy&limit=5000", key)
-    return {s["display_title"] for s in page.get("data", [])}
+    return {s["display_title"]: s["id"] for s in page.get("data", [])}
 
 
-def register_marketplace(base: str, key: str, skills: list[Path]) -> None:
+def delete(url: str, key: str) -> None:
+    req = urllib.request.Request(url, method="DELETE", headers={"Authorization": f"Bearer {key}"})
+    urllib.request.urlopen(req, timeout=60).read()
+
+
+def register_marketplace(base: str, key: str, skills: list[Path], prune: bool = False) -> None:
     """Register each skill in the Claude Code marketplace (shown on the LiteLLM UI "Skills" page)."""
     git_url = os.getenv("ECC_GIT_URL", "https://github.com/affaan-m/ecc.git")
     prefix = os.getenv("ECC_GIT_PATH_PREFIX", "skills").strip("/")
@@ -113,7 +118,16 @@ def register_marketplace(base: str, key: str, skills: list[Path]) -> None:
         except urllib.error.HTTPError as e:
             failed += 1
             print(f"  ! marketplace {name}: {e.code} {e.read()[:200]!r}", file=sys.stderr)
-    print(f"marketplace: {len(skills)} skills, {created} registered, {len(have)} already present, {failed} failed")
+    removed = 0
+    if prune:
+        wanted = {re.sub(r"[^a-z0-9-]+", "-", (frontmatter((d / "SKILL.md").read_text(encoding="utf-8", errors="ignore"))
+                  .get("name") or d.name).lower()).strip("-") for d in skills}
+        for p in items if isinstance(items, list) else []:
+            if p["name"] not in wanted:
+                delete(f"{base}/claude-code/plugins/{p['name']}", key)
+                removed += 1
+    print(f"marketplace: {len(skills)} skills, {created} registered, {len(have)} already present, "
+          f"{removed} removed, {failed} failed")
 
 
 def wait_ready(base: str, timeout: int = 300) -> None:
@@ -132,12 +146,14 @@ def main() -> None:
     ap.add_argument("--dir", default=os.getenv("SKILLS_DIR", "skills/ecc"))
     ap.add_argument("--url", default=os.getenv("LITELLM_URL", "http://localhost:4000"))
     ap.add_argument("--key", default=os.getenv("LITELLM_MASTER_KEY", "sk-ai-platform-master-key"))
+    ap.add_argument("--prune", action="store_true",
+                    help="delete skills (store + marketplace) that are no longer in --dir; makes the dir the source of truth")
     a = ap.parse_args()
     base = a.url.rstrip("/")
     wait_ready(base)
 
     skills = sorted(p.parent for p in Path(a.dir).glob("*/SKILL.md"))
-    have = existing_titles(base, a.key)
+    have = existing_skills(base, a.key)
     created = skipped = failed = 0
     for d in skills:
         meta = frontmatter((d / "SKILL.md").read_text(encoding="utf-8", errors="ignore"))
@@ -156,8 +172,16 @@ def main() -> None:
         except urllib.error.HTTPError as e:
             failed += 1
             print(f"  ! {title}: {e.code} {e.read()[:200]!r}", file=sys.stderr)
-    print(f"skills: {len(skills)} found, {created} created, {skipped} already present, {failed} failed")
-    register_marketplace(base, a.key, skills)
+    removed = 0
+    if a.prune:
+        wanted = {frontmatter((d / "SKILL.md").read_text(encoding="utf-8", errors="ignore")).get("name") or d.name
+                  for d in skills}
+        for title, sid in have.items():
+            if title not in wanted:
+                delete(f"{base}/v1/skills/{sid}?custom_llm_provider=litellm_proxy", a.key)
+                removed += 1
+    print(f"skills: {len(skills)} found, {created} created, {skipped} already present, {removed} removed, {failed} failed")
+    register_marketplace(base, a.key, skills, prune=a.prune)
     sys.exit(1 if failed else 0)
 
 
