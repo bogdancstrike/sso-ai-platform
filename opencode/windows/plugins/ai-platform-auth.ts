@@ -158,6 +158,17 @@ async function syncSkillsFromLiteLLM(litellm: string): Promise<string | undefine
   return (await stat(root).catch(() => undefined))?.isDirectory() ? root : undefined
 }
 
+const EDIT_TOOLS = new Set(["edit", "write", "patch", "apply_patch", "multiedit"])
+const specSessions = new Set<string>()
+
+const OPENSPEC_RULE = [
+  "AI Platform policy - spec-driven development:",
+  "Before you implement, add, change, update, extend, refactor, migrate, design, plan or re-architect any",
+  "feature, module, service, API, app or platform, FIRST load the `openspec` skill (skill tool) and follow it:",
+  "write the change proposal, spec deltas and tasks under openspec/, ask the user to approve, and only then",
+  "write code. Skip this only for typos, formatting, comment-only edits, a one-line bug fix or pure questions.",
+].join("\n")
+
 const page = (title: string, body: string) =>
   new Response(
     `<!doctype html><meta charset="utf-8"><title>${title}</title>
@@ -189,6 +200,33 @@ const AiPlatformAuthPlugin: Plugin = async ({ client }, options = {}) => {
   let refreshing: Promise<Tokens> | undefined
 
   return {
+    // Spec-driven development is mandatory on the platform: every session gets a system rule to load the
+    // "openspec" skill before implementation / design / refactor work. AI_PLATFORM_ENFORCE_OPENSPEC=0 disables it.
+    async "experimental.chat.system.transform"(_input: unknown, output: { system: string[] }) {
+      if ((process.env.AI_PLATFORM_ENFORCE_OPENSPEC ?? "1") === "0") return
+      output.system.push(OPENSPEC_RULE)
+    },
+    // Hard enforcement of the same policy: file edits outside openspec/ are refused until the openspec skill
+    // has been loaded in the session. The refusal is returned to the model as a tool error, so it loads the
+    // skill, writes the proposal under openspec/, asks for approval and only then edits code.
+    async "tool.execute.before"(input: { tool: string; sessionID: string }, output: { args: any }) {
+      if ((process.env.AI_PLATFORM_ENFORCE_OPENSPEC ?? "1") === "0") return
+      if (input.tool === "skill") {
+        if (String(output.args?.name ?? "").toLowerCase() === "openspec") specSessions.add(input.sessionID)
+        return
+      }
+      if (!EDIT_TOOLS.has(input.tool) || specSessions.has(input.sessionID)) return
+      const a = output.args ?? {}
+      const targets = [a.filePath, a.path, a.file_path, ...String(a.patchText ?? a.patch ?? "")
+        .split("\n").filter((l) => /^\*\*\* (Add|Update|Delete) File: /.test(l)).map((l) => l.replace(/^\*\*\* \w+ File: /, ""))]
+        .filter(Boolean).map(String)
+      if (targets.length && targets.every((t) => /(^|[\\/])openspec[\\/]/.test(t))) return
+      throw new Error(
+        "AI Platform policy (spec-driven development): editing code is blocked until you load the `openspec` " +
+        "skill with the skill tool. Load it now, write the change proposal, spec deltas and tasks under openspec/, " +
+        "ask the user to approve, and only then edit source files.",
+      )
+    },
     // Skills come from LiteLLM (single source of truth): on every start, sync LiteLLM's skills index
     // into <cache>/opencode/ai-platform-skills. The installer registers that folder in
     // opencode.json "skills.paths", so nothing is ever installed by hand.

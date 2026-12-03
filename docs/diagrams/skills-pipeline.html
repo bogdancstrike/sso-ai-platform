@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Skills pipeline</title>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --color-paper:  #0B0D12;
+      --color-ink:    #E9ECF4;
+      --color-muted:  #A3ABBF;
+      --color-accent: #7C6CF2;
+      --color-link:   #8FB3FF;
+      --color-cyan:   #5FE1F5;
+      --font-sans:  'Geist', system-ui, sans-serif;
+      --font-serif: 'Instrument Serif', serif;
+      --font-mono:  'Geist Mono', ui-monospace, monospace;
+    }
+    body { font-family: var(--font-sans); background: var(--color-paper); color: var(--color-ink);
+           min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 3rem 2rem; }
+    .frame { max-width: 1280px; width: 100%; }
+    .eyebrow { font-family: var(--font-mono); font-size: 0.66rem; font-weight: 500; letter-spacing: 0.18em;
+               text-transform: uppercase; color: var(--color-muted); margin-bottom: 0.5rem; }
+    h1 { font-family: var(--font-serif); font-size: clamp(1.5rem, 2.4vw + 0.75rem, 2rem); font-weight: 400;
+         letter-spacing: -0.02em; line-height: 1.15; color: var(--color-ink); margin-bottom: 1.5rem; }
+    svg { width: 100%; min-width: 900px; display: block; }
+  </style>
+</head>
+<body>
+  <div class="frame">
+    <p class="eyebrow">Skills · SSO AI Platform</p>
+    <h1>Skills pipeline</h1>
+    <svg viewBox="0 0 1280 640" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="skills-pipeline-title skills-pipeline-desc">
+      <title id="skills-pipeline-title">Skills pipeline</title>
+      <desc id="skills-pipeline-desc">Skills pipeline: 69 curated developer skills from skills/ecc (the source of truth, seeded with --prune) are loaded into LiteLLM&#x27;s skills store and Claude Code marketplace; LiteLLM publishes a sha256-signed index that the opencode plugin and the skills-sync service mirror into opencode and Open WebUI.</desc>
+      <defs>
+<marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#A3ABBF"/></marker>
+<marker id="arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#7C6CF2"/></marker>
+<marker id="arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#8FB3FF"/></marker>
+<marker id="arrow-cyan" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#5FE1F5"/></marker>
+      </defs>
+      <rect width="100%" height="100%" fill="#0B0D12"/>
+<rect x="416" y="72" width="488" height="360" rx="8" fill="rgba(233,236,244,0.02)" stroke="rgba(233,236,244,0.12)" stroke-width="0.8"/><rect x="428" y="66" width="148" height="12" rx="2" fill="#0B0D12"/><text x="502.0" y="75" fill="rgba(233,236,244,0.5)" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.14em">LITELLM · DISTRIBUTION HUB</text>
+<rect x="928" y="72" width="320" height="160" rx="8" fill="rgba(233,236,244,0.02)" stroke="rgba(233,236,244,0.12)" stroke-width="0.8"/><rect x="940" y="66" width="92" height="12" rx="2" fill="#0B0D12"/><text x="986.0" y="75" fill="rgba(233,236,244,0.5)" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.14em">OPENCODE CLIENT</text>
+<rect x="928" y="288" width="320" height="144" rx="8" fill="rgba(233,236,244,0.02)" stroke="rgba(233,236,244,0.12)" stroke-width="0.8"/><rect x="940" y="282" width="68" height="12" rx="2" fill="#0B0D12"/><text x="974.0" y="291" fill="rgba(233,236,244,0.5)" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.14em">OPEN WEBUI</text>
+<path d="M 184,264 L 232,264" fill="none" stroke="#A3ABBF" stroke-width="1.2" marker-end="url(#arrow)"/>
+<path d="M 376,252 L 392,252 Q 400,252 400,244 L 400,160 Q 400,152 408,152 L 440,152" fill="none" stroke="#A3ABBF" stroke-width="1.2" marker-end="url(#arrow)"/>
+<path d="M 376,276 L 392,276 Q 400,276 400,284 L 400,344 Q 400,352 408,352 L 440,352" fill="none" stroke="#A3ABBF" stroke-width="1.2" marker-end="url(#arrow)"/>
+<path d="M 648,152 L 688,152" fill="none" stroke="#7C6CF2" stroke-width="1.4" marker-end="url(#arrow-accent)"/>
+<path d="M 544,400 L 544,488" fill="none" stroke="#A3ABBF" stroke-width="1" stroke-dasharray="4,3" marker-end="url(#arrow)"/>
+<path d="M 880,140 L 944,140" fill="none" stroke="#5FE1F5" stroke-width="1.2" marker-end="url(#arrow-cyan)"/>
+<path d="M 784,192 L 784,352 Q 784,360 792,360 L 944,360" fill="none" stroke="#5FE1F5" stroke-width="1.2" marker-end="url(#arrow-cyan)"/>
+<path d="M 1080,152 L 1104,152" fill="none" stroke="#A3ABBF" stroke-width="1.2" marker-end="url(#arrow)"/>
+<path d="M 1080,360 L 1104,360" fill="none" stroke="#A3ABBF" stroke-width="1.2" marker-end="url(#arrow)"/>
+<rect x="552" y="439" width="108" height="12" rx="2" fill="#0B0D12"/><text x="557" y="448" fill="#A3ABBF" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="start" letter-spacing="0.06em">GIT-SUBDIR SOURCES</text>
+<text x="40" y="352" fill="#7C6CF2" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="start">--prune: skills/ecc is the source of truth</text>
+<text x="40" y="372" fill="#A3ABBF" font-size="11" font-family="'Geist', system-ui, sans-serif" text-anchor="start">A skill removed from skills/ecc is deleted</text>
+<text x="40" y="388" fill="#A3ABBF" font-size="11" font-family="'Geist', system-ui, sans-serif" text-anchor="start">from LiteLLM, then from Open WebUI and</text>
+<text x="40" y="404" fill="#A3ABBF" font-size="11" font-family="'Geist', system-ui, sans-serif" text-anchor="start">opencode automatically.</text>
+<rect x="792" y="271" width="72" height="12" rx="2" fill="#0B0D12"/><text x="797" y="280" fill="#5FE1F5" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="start" letter-spacing="0.06em">EVERY 300 S</text>
+<rect x="898.0" y="121" width="28" height="12" rx="2" fill="#0B0D12"/><text x="912" y="130" fill="#5FE1F5" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">GET</text>
+<rect x="40" y="216" width="144" height="96" rx="6" fill="#0B0D12"/>
+<rect x="40" y="216" width="144" height="96" rx="6" fill="rgba(233,236,244,0.06)" stroke="#A3ABBF" stroke-width="1"/>
+<rect x="48" y="224" width="32" height="12" rx="2" fill="none" stroke="rgba(163,171,191,0.5)" stroke-width="0.8"/>
+<text x="64.0" y="233" fill="#A3ABBF" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">REPO</text>
+<text x="112.0" y="250" fill="#E9ECF4" font-size="12" font-family="'Geist', system-ui, sans-serif" text-anchor="middle" font-weight="600">skills/ecc</text>
+<text x="112.0" y="266" fill="#A3ABBF" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">69 developer</text>
+<text x="112.0" y="279" fill="#A3ABBF" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">skills · curated</text>
+<text x="112.0" y="292" fill="#A3ABBF" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">MIT</text>
+<rect x="232" y="228" width="144" height="72" rx="6" fill="#0B0D12"/>
+<rect x="232" y="228" width="144" height="72" rx="6" fill="rgba(233,236,244,0.02)" stroke="rgba(233,236,244,0.32)" stroke-width="1" stroke-dasharray="4,3"/>
+<rect x="240" y="236" width="28" height="12" rx="2" fill="none" stroke="rgba(110,118,138,0.5)" stroke-width="0.8"/>
+<text x="254.0" y="245" fill="#6E768A" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">JOB</text>
+<text x="304.0" y="262" fill="#E9ECF4" font-size="12" font-family="'Geist', system-ui, sans-serif" text-anchor="middle" font-weight="600">skills-seed</text>
+<text x="304.0" y="278" fill="#A3ABBF" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">one-shot</text>
+<text x="304.0" y="291" fill="#A3ABBF" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">--prune</text>
+<rect x="440" y="112" width="208" height="80" rx="6" fill="#0B0D12"/>
+<rect x="440" y="112" width="208" height="80" rx="6" fill="rgba(233,236,244,0.06)" stroke="#A3ABBF" stroke-width="1"/>
+<rect x="448" y="120" width="20" height="12" rx="2" fill="none" stroke="rgba(163,171,191,0.5)" stroke-width="0.8"/>
+<text x="458.0" y="129" fill="#A3ABBF" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">DB</text>
+<text x="544.0" y="146" fill="#E9ECF4" font-size="12" font-family="'Geist', system-ui, sans-serif" text-anchor="middle" font-weight="600">Skills store</text>
+<text x="544.0" y="162" fill="#A3ABBF" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">POST /v1/skills</text>
+<text x="544.0" y="175" fill="#A3ABBF" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">Postgres-backed</text>
+<rect x="440" y="304" width="208" height="96" rx="6" fill="#0B0D12"/>
+<rect x="440" y="304" width="208" height="96" rx="6" fill="rgba(233,236,244,0.04)" stroke="rgba(233,236,244,0.55)" stroke-width="1"/>
+<rect x="448" y="312" width="20" height="12" rx="2" fill="none" stroke="rgba(163,171,191,0.5)" stroke-width="0.8"/>
+<text x="458.0" y="321" fill="#A3ABBF" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">UI</text>
+<text x="544.0" y="341" fill="#E9ECF4" font-size="12" font-family="'Geist', system-ui, sans-serif" text-anchor="middle" font-weight="600">Claude Code marketplace</text>
+<text x="544.0" y="357" fill="#A3ABBF" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">/claude-code/plugins</text>
+<text x="544.0" y="370" fill="#A3ABBF" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">LiteLLM UI → Skills page</text>
+<rect x="688" y="112" width="192" height="80" rx="6" fill="#0B0D12"/>
+<rect x="688" y="112" width="192" height="80" rx="6" fill="rgba(124,108,242,0.12)" stroke="#7C6CF2" stroke-width="1"/>
+<rect x="696" y="120" width="40" height="12" rx="2" fill="none" stroke="rgba(124,108,242,0.5)" stroke-width="0.8"/>
+<text x="716.0" y="129" fill="#7C6CF2" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">PUBLIC</text>
+<text x="784.0" y="146" fill="#E9ECF4" font-size="12" font-family="'Geist', system-ui, sans-serif" text-anchor="middle" font-weight="600">Skills index</text>
+<text x="784.0" y="162" fill="#A3ABBF" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">/.well-known/skills/</text>
+<text x="784.0" y="175" fill="#A3ABBF" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">index.json · zip + sha256</text>
+<rect x="440" y="488" width="208" height="72" rx="6" fill="#0B0D12"/>
+<rect x="440" y="488" width="208" height="72" rx="6" fill="rgba(233,236,244,0.02)" stroke="rgba(233,236,244,0.28)" stroke-width="1"/>
+<rect x="448" y="496" width="28" height="12" rx="2" fill="none" stroke="rgba(110,118,138,0.5)" stroke-width="0.8"/>
+<text x="462.0" y="505" fill="#6E768A" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">GIT</text>
+<text x="544.0" y="522" fill="#E9ECF4" font-size="12" font-family="'Geist', system-ui, sans-serif" text-anchor="middle" font-weight="600">ECC git mirror</text>
+<text x="544.0" y="538" fill="#A3ABBF" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">ECC_GIT_URL (internal)</text>
+<rect x="944" y="100" width="136" height="104" rx="6" fill="#0B0D12"/>
+<rect x="944" y="100" width="136" height="104" rx="6" fill="rgba(233,236,244,0.04)" stroke="rgba(233,236,244,0.55)" stroke-width="1"/>
+<rect x="952" y="108" width="40" height="12" rx="2" fill="none" stroke="rgba(163,171,191,0.5)" stroke-width="0.8"/>
+<text x="972.0" y="117" fill="#A3ABBF" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">PLUGIN</text>
+<text x="1012.0" y="141" fill="#E9ECF4" font-size="12" font-family="'Geist', system-ui, sans-serif" text-anchor="middle" font-weight="600">ai-platform-auth</text>
+<text x="1012.0" y="157" fill="#A3ABBF" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">sha256 digest check</text>
+<text x="1012.0" y="170" fill="#A3ABBF" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">desc ≤ 160 chars</text>
+<rect x="1104" y="100" width="136" height="104" rx="6" fill="#0B0D12"/>
+<rect x="1104" y="100" width="136" height="104" rx="6" fill="rgba(233,236,244,0.06)" stroke="#A3ABBF" stroke-width="1"/>
+<rect x="1112" y="108" width="28" height="12" rx="2" fill="none" stroke="rgba(163,171,191,0.5)" stroke-width="0.8"/>
+<text x="1126.0" y="117" fill="#A3ABBF" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">DIR</text>
+<text x="1172.0" y="134" fill="#E9ECF4" font-size="12" font-family="'Geist', system-ui, sans-serif" text-anchor="middle" font-weight="600">Local skills</text>
+<text x="1172.0" y="150" fill="#A3ABBF" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">~/.cache/opencode/</text>
+<text x="1172.0" y="164" fill="#A3ABBF" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">ai-platform-skills</text>
+<text x="1172.0" y="176" fill="#A3ABBF" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">→ skills.paths</text>
+<rect x="944" y="320" width="136" height="80" rx="6" fill="#0B0D12"/>
+<rect x="944" y="320" width="136" height="80" rx="6" fill="rgba(233,236,244,0.02)" stroke="rgba(233,236,244,0.32)" stroke-width="1" stroke-dasharray="4,3"/>
+<rect x="952" y="328" width="28" height="12" rx="2" fill="none" stroke="rgba(110,118,138,0.5)" stroke-width="0.8"/>
+<text x="966.0" y="337" fill="#6E768A" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">SVC</text>
+<text x="1012.0" y="354" fill="#E9ECF4" font-size="12" font-family="'Geist', system-ui, sans-serif" text-anchor="middle" font-weight="600">skills-sync</text>
+<text x="1012.0" y="370" fill="#A3ABBF" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">mirror service</text>
+<text x="1012.0" y="383" fill="#A3ABBF" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">create/update/del</text>
+<rect x="1104" y="320" width="136" height="80" rx="6" fill="#0B0D12"/>
+<rect x="1104" y="320" width="136" height="80" rx="6" fill="rgba(233,236,244,0.06)" stroke="#A3ABBF" stroke-width="1"/>
+<rect x="1112" y="328" width="20" height="12" rx="2" fill="none" stroke="rgba(163,171,191,0.5)" stroke-width="0.8"/>
+<text x="1122.0" y="337" fill="#A3ABBF" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">UI</text>
+<text x="1172.0" y="354" fill="#E9ECF4" font-size="12" font-family="'Geist', system-ui, sans-serif" text-anchor="middle" font-weight="600">Open WebUI skills</text>
+<text x="1172.0" y="370" fill="#A3ABBF" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">public read</text>
+<text x="1172.0" y="383" fill="#A3ABBF" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">tag: litellm</text>
+<line x1="40" y1="588" x2="1240" y2="588" stroke="rgba(233,236,244,0.1)" stroke-width="0.8"/>
+<text x="40" y="608" fill="#A3ABBF" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="start" letter-spacing="0.14em">LEGEND</text>
+<rect x="116" y="598" width="24" height="12" rx="2" fill="rgba(124,108,242,0.12)" stroke="#7C6CF2" stroke-width="1"/>
+<text x="148" y="607" fill="#A3ABBF" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="start">Published index</text>
+<rect x="260" y="598" width="24" height="12" rx="2" fill="rgba(233,236,244,0.06)" stroke="#A3ABBF" stroke-width="1"/>
+<text x="292" y="607" fill="#A3ABBF" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="start">Skill copy</text>
+<rect x="376" y="598" width="24" height="12" rx="2" fill="rgba(233,236,244,0.02)" stroke="rgba(233,236,244,0.32)" stroke-width="1" stroke-dasharray="4,3"/>
+<text x="408" y="607" fill="#A3ABBF" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="start">Job / service</text>
+<line x1="508" y1="604" x2="536" y2="604" stroke="#5FE1F5" stroke-width="1.2"/>
+<polygon points="536,601 544,604 536,607" fill="#5FE1F5"/>
+<text x="552" y="607" fill="#A3ABBF" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="start">Pull index + archives</text>
+<line x1="696" y1="604" x2="724" y2="604" stroke="#A3ABBF" stroke-width="1.2" stroke-dasharray="4,3"/>
+<polygon points="724,601 732,604 724,607" fill="#A3ABBF"/>
+<text x="740" y="607" fill="#A3ABBF" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="start">Reference</text>
+    </svg>
+  </div>
+</body>
+</html>

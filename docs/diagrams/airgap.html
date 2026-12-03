@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Air-gapped deployment</title>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --color-paper:  #0B0D12;
+      --color-ink:    #E9ECF4;
+      --color-muted:  #A3ABBF;
+      --color-accent: #7C6CF2;
+      --color-link:   #8FB3FF;
+      --color-cyan:   #5FE1F5;
+      --font-sans:  'Geist', system-ui, sans-serif;
+      --font-serif: 'Instrument Serif', serif;
+      --font-mono:  'Geist Mono', ui-monospace, monospace;
+    }
+    body { font-family: var(--font-sans); background: var(--color-paper); color: var(--color-ink);
+           min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 3rem 2rem; }
+    .frame { max-width: 1280px; width: 100%; }
+    .eyebrow { font-family: var(--font-mono); font-size: 0.66rem; font-weight: 500; letter-spacing: 0.18em;
+               text-transform: uppercase; color: var(--color-muted); margin-bottom: 0.5rem; }
+    h1 { font-family: var(--font-serif); font-size: clamp(1.5rem, 2.4vw + 0.75rem, 2rem); font-weight: 400;
+         letter-spacing: -0.02em; line-height: 1.15; color: var(--color-ink); margin-bottom: 1.5rem; }
+    svg { width: 100%; min-width: 900px; display: block; }
+  </style>
+</head>
+<body>
+  <div class="frame">
+    <p class="eyebrow">Air-gap · SSO AI Platform</p>
+    <h1>Air-gapped deployment</h1>
+    <svg viewBox="0 0 1280 680" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="airgap-title airgap-desc">
+      <title id="airgap-title">Air-gapped deployment</title>
+      <desc id="airgap-desc">Air-gap procedure: an internet machine downloads pinned images, opencode binaries, the plugin runtime and the curated skills git bundle into airgap/dependencies (~6.1 GB); export_model.sh archives the model weights separately; install_server.sh verifies, loads, imports the model, starts the platform and waits for skills-seed before offline clients are installed.</desc>
+      <defs>
+<marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#A3ABBF"/></marker>
+<marker id="arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#7C6CF2"/></marker>
+<marker id="arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#8FB3FF"/></marker>
+<marker id="arrow-cyan" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#5FE1F5"/></marker>
+      </defs>
+      <rect width="100%" height="100%" fill="#0B0D12"/>
+<rect x="32" y="64" width="360" height="520" rx="8" fill="rgba(233,236,244,0.02)" stroke="rgba(233,236,244,0.12)" stroke-width="0.8"/><rect x="44" y="58" width="96" height="12" rx="2" fill="#0B0D12"/><text x="92.0" y="67" fill="rgba(233,236,244,0.5)" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.14em">INTERNET MACHINE</text>
+<rect x="472" y="64" width="400" height="520" rx="8" fill="rgba(233,236,244,0.02)" stroke="rgba(233,236,244,0.12)" stroke-width="0.8"/><rect x="484" y="58" width="104" height="12" rx="2" fill="#0B0D12"/><text x="536.0" y="67" fill="rgba(233,236,244,0.5)" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.14em">AIR-GAPPED SERVER</text>
+<rect x="920" y="64" width="328" height="520" rx="8" fill="rgba(233,236,244,0.02)" stroke="rgba(233,236,244,0.12)" stroke-width="0.8"/><rect x="932" y="58" width="104" height="12" rx="2" fill="#0B0D12"/><text x="984.0" y="67" fill="rgba(233,236,244,0.5)" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.14em">CLIENTS · OFFLINE</text>
+<path d="M 212,152 L 212,184" fill="none" stroke="#A3ABBF" stroke-width="1.2" marker-end="url(#arrow)"/>
+<path d="M 212,240 L 212,272" fill="none" stroke="#A3ABBF" stroke-width="1.2" marker-end="url(#arrow)"/>
+<path d="M 368,316 L 424,316 Q 432,316 432,308 L 432,132 Q 432,124 440,124 L 496,124" fill="none" stroke="#7C6CF2" stroke-width="1.4" marker-end="url(#arrow-accent)"/>
+<path d="M 368,532 L 440,532 Q 448,532 448,524 L 448,364 Q 448,356 456,356 L 496,356" fill="none" stroke="#A3ABBF" stroke-width="1" stroke-dasharray="4,3" marker-end="url(#arrow)"/>
+<path d="M 672,152 L 672,176" fill="none" stroke="#A3ABBF" stroke-width="1.2" marker-end="url(#arrow)"/>
+<path d="M 672,232 L 672,252" fill="none" stroke="#A3ABBF" stroke-width="1.2" marker-end="url(#arrow)"/>
+<path d="M 672,308 L 672,328" fill="none" stroke="#A3ABBF" stroke-width="1.2" marker-end="url(#arrow)"/>
+<path d="M 672,384 L 672,404" fill="none" stroke="#A3ABBF" stroke-width="1.2" marker-end="url(#arrow)"/>
+<path d="M 672,460 L 672,480" fill="none" stroke="#A3ABBF" stroke-width="1.2" marker-end="url(#arrow)"/>
+<path d="M 848,496 L 888,496 Q 896,496 896,488 L 896,348 Q 896,340 904,340 L 944,340" fill="none" stroke="#A3ABBF" stroke-width="1.2" marker-end="url(#arrow)"/>
+<path d="M 848,520 L 904,520 Q 912,520 912,512 L 912,452 Q 912,444 920,444 L 944,444" fill="none" stroke="#A3ABBF" stroke-width="1.2" marker-end="url(#arrow)"/>
+<path d="M 1096,248 L 1096,300" fill="none" stroke="#A3ABBF" stroke-width="1" stroke-dasharray="4,3" marker-end="url(#arrow)"/>
+<rect x="370.0" y="325" width="60" height="12" rx="2" fill="#0B0D12"/><text x="400" y="334" fill="#7C6CF2" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">USB / SCP</text>
+<rect x="384.0" y="513" width="48" height="12" rx="2" fill="#0B0D12"/><text x="408" y="522" fill="#A3ABBF" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">ARCHIVE</text>
+<rect x="1104" y="269" width="64" height="12" rx="2" fill="#0B0D12"/><text x="1109" y="278" fill="#A3ABBF" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="start" letter-spacing="0.06em">APPLIED BY</text>
+<rect x="56" y="96" width="312" height="56" rx="6" fill="#0B0D12"/>
+<rect x="56" y="96" width="312" height="56" rx="6" fill="rgba(163,171,191,0.1)" stroke="#6E768A" stroke-width="1"/>
+<text x="212.0" y="120" fill="#E9ECF4" font-size="12" font-family="'Geist', system-ui, sans-serif" text-anchor="middle" font-weight="600">airgap/dependencies.txt</text>
+<text x="212.0" y="136" fill="#A3ABBF" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">pinned manifest · image digests</text>
+<rect x="56" y="184" width="312" height="56" rx="6" fill="#0B0D12"/>
+<rect x="56" y="184" width="312" height="56" rx="6" fill="rgba(233,236,244,0.04)" stroke="rgba(233,236,244,0.55)" stroke-width="1"/>
+<text x="212.0" y="208" fill="#E9ECF4" font-size="12" font-family="'Geist', system-ui, sans-serif" text-anchor="middle" font-weight="600">download_dependencies.py</text>
+<text x="212.0" y="224" fill="#A3ABBF" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">python3 airgap/download_dependencies.py</text>
+<rect x="56" y="272" width="312" height="200" rx="6" fill="#0B0D12"/>
+<rect x="56" y="272" width="312" height="200" rx="6" fill="rgba(124,108,242,0.12)" stroke="#7C6CF2" stroke-width="1"/>
+<rect x="64" y="280" width="40" height="12" rx="2" fill="none" stroke="rgba(124,108,242,0.5)" stroke-width="0.8"/>
+<text x="84.0" y="289" fill="#7C6CF2" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">BUNDLE</text>
+<text x="68" y="322" fill="#E9ECF4" font-size="12" font-family="'Geist', system-ui, sans-serif" text-anchor="start" font-weight="600">airgap/dependencies/ · ~6.1 GB</text>
+<text x="68" y="338" fill="#E9ECF4" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="start">images/  5 images by digest</text>
+<text x="68" y="351" fill="#A3ABBF" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="start">  keycloak 26.4 · postgres 17-alpine</text>
+<text x="68" y="364" fill="#A3ABBF" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="start">  ollama 0.40.19 · litellm v1.108.0</text>
+<text x="68" y="377" fill="#A3ABBF" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="start">  open-webui 0.13.5</text>
+<text x="68" y="390" fill="#E9ECF4" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="start">opencode/  linux + windows binaries</text>
+<text x="68" y="403" fill="#E9ECF4" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="start">npm/  plugin runtime node_modules</text>
+<text x="68" y="416" fill="#E9ECF4" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="start">git/  ecc-skills.bundle (~0.4 MB)</text>
+<text x="68" y="429" fill="#E9ECF4" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="start">SHA256SUMS</text>
+<rect x="56" y="504" width="312" height="56" rx="6" fill="#0B0D12"/>
+<rect x="56" y="504" width="312" height="56" rx="6" fill="rgba(233,236,244,0.02)" stroke="rgba(233,236,244,0.32)" stroke-width="1" stroke-dasharray="4,3"/>
+<text x="212.0" y="528" fill="#E9ECF4" font-size="12" font-family="'Geist', system-ui, sans-serif" text-anchor="middle" font-weight="600">airgap/export_model.sh</text>
+<text x="212.0" y="544" fill="#A3ABBF" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">qwen3.5:9b → archive outside airgap/</text>
+<rect x="496" y="96" width="352" height="56" rx="6" fill="#0B0D12"/>
+<rect x="496" y="96" width="352" height="56" rx="6" fill="rgba(124,108,242,0.12)" stroke="#7C6CF2" stroke-width="1"/>
+<text x="672.0" y="120" fill="#E9ECF4" font-size="12" font-family="'Geist', system-ui, sans-serif" text-anchor="middle" font-weight="600">airgap/install_server.sh</text>
+<text x="672.0" y="136" fill="#A3ABBF" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">--model-archive &lt;file from export_model.sh&gt;</text>
+<rect x="496" y="176" width="352" height="56" rx="6" fill="#0B0D12"/>
+<rect x="496" y="176" width="352" height="56" rx="6" fill="rgba(233,236,244,0.04)" stroke="rgba(233,236,244,0.55)" stroke-width="1"/>
+<rect x="504" y="184" width="16" height="12" rx="2" fill="none" stroke="rgba(163,171,191,0.5)" stroke-width="0.8"/>
+<text x="512.0" y="193" fill="#A3ABBF" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">1</text>
+<text x="672.0" y="210" fill="#E9ECF4" font-size="12" font-family="'Geist', system-ui, sans-serif" text-anchor="middle" font-weight="600">Verify checksums</text>
+<text x="672.0" y="226" fill="#A3ABBF" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">sha256sum -c SHA256SUMS</text>
+<rect x="496" y="252" width="352" height="56" rx="6" fill="#0B0D12"/>
+<rect x="496" y="252" width="352" height="56" rx="6" fill="rgba(233,236,244,0.04)" stroke="rgba(233,236,244,0.55)" stroke-width="1"/>
+<rect x="504" y="260" width="16" height="12" rx="2" fill="none" stroke="rgba(163,171,191,0.5)" stroke-width="0.8"/>
+<text x="512.0" y="269" fill="#A3ABBF" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">2</text>
+<text x="672.0" y="286" fill="#E9ECF4" font-size="12" font-family="'Geist', system-ui, sans-serif" text-anchor="middle" font-weight="600">Load images</text>
+<text x="672.0" y="302" fill="#A3ABBF" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">docker load  (5 images)</text>
+<rect x="496" y="328" width="352" height="56" rx="6" fill="#0B0D12"/>
+<rect x="496" y="328" width="352" height="56" rx="6" fill="rgba(233,236,244,0.04)" stroke="rgba(233,236,244,0.55)" stroke-width="1"/>
+<rect x="504" y="336" width="16" height="12" rx="2" fill="none" stroke="rgba(163,171,191,0.5)" stroke-width="0.8"/>
+<text x="512.0" y="345" fill="#A3ABBF" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">3</text>
+<text x="672.0" y="362" fill="#E9ECF4" font-size="12" font-family="'Geist', system-ui, sans-serif" text-anchor="middle" font-weight="600">Import model archive</text>
+<text x="672.0" y="378" fill="#A3ABBF" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">→ volume ai-platform_ollama</text>
+<rect x="496" y="404" width="352" height="56" rx="6" fill="#0B0D12"/>
+<rect x="496" y="404" width="352" height="56" rx="6" fill="rgba(233,236,244,0.04)" stroke="rgba(233,236,244,0.55)" stroke-width="1"/>
+<rect x="504" y="412" width="16" height="12" rx="2" fill="none" stroke="rgba(163,171,191,0.5)" stroke-width="0.8"/>
+<text x="512.0" y="421" fill="#A3ABBF" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">4</text>
+<text x="672.0" y="438" fill="#E9ECF4" font-size="12" font-family="'Geist', system-ui, sans-serif" text-anchor="middle" font-weight="600">Start the platform</text>
+<text x="672.0" y="454" fill="#A3ABBF" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">docker compose up -d --wait</text>
+<rect x="496" y="480" width="352" height="56" rx="6" fill="#0B0D12"/>
+<rect x="496" y="480" width="352" height="56" rx="6" fill="rgba(233,236,244,0.04)" stroke="rgba(233,236,244,0.55)" stroke-width="1"/>
+<rect x="504" y="488" width="16" height="12" rx="2" fill="none" stroke="rgba(163,171,191,0.5)" stroke-width="0.8"/>
+<text x="512.0" y="497" fill="#A3ABBF" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">5</text>
+<text x="672.0" y="514" fill="#E9ECF4" font-size="12" font-family="'Geist', system-ui, sans-serif" text-anchor="middle" font-weight="600">Wait for skills-seed</text>
+<text x="672.0" y="530" fill="#A3ABBF" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">69 skills loaded into LiteLLM</text>
+<rect x="944" y="96" width="280" height="152" rx="6" fill="#0B0D12"/>
+<rect x="944" y="96" width="280" height="152" rx="6" fill="rgba(233,236,244,0.06)" stroke="#A3ABBF" stroke-width="1"/>
+<rect x="952" y="104" width="52" height="12" rx="2" fill="none" stroke="rgba(163,171,191,0.5)" stroke-width="0.8"/>
+<text x="978.0" y="113" fill="#A3ABBF" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">--AIRGAP</text>
+<text x="1084.0" y="142" fill="#E9ECF4" font-size="12" font-family="'Geist', system-ui, sans-serif" text-anchor="middle" font-weight="600">Offline mode</text>
+<text x="1084.0" y="158" fill="#A3ABBF" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">opencode binaries from bundle</text>
+<text x="1084.0" y="170" fill="#A3ABBF" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">plugin runtime from npm/ bundle</text>
+<text x="1084.0" y="184" fill="#A3ABBF" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">OPENCODE_DISABLE_* env</text>
+<text x="1084.0" y="196" fill="#A3ABBF" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">webfetch · websearch: deny</text>
+<text x="1084.0" y="210" fill="#A3ABBF" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">ripgrep: not bundled</text>
+<rect x="944" y="304" width="280" height="72" rx="6" fill="#0B0D12"/>
+<rect x="944" y="304" width="280" height="72" rx="6" fill="rgba(163,171,191,0.1)" stroke="#6E768A" stroke-width="1"/>
+<rect x="952" y="312" width="36" height="12" rx="2" fill="none" stroke="rgba(163,171,191,0.5)" stroke-width="0.8"/>
+<text x="970.0" y="321" fill="#A3ABBF" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">LINUX</text>
+<text x="1084.0" y="338" fill="#E9ECF4" font-size="12" font-family="'Geist', system-ui, sans-serif" text-anchor="middle" font-weight="600">opencode · Linux</text>
+<text x="1084.0" y="354" fill="#A3ABBF" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">opencode/linux/install.sh --airgap</text>
+<rect x="944" y="408" width="280" height="72" rx="6" fill="#0B0D12"/>
+<rect x="944" y="408" width="280" height="72" rx="6" fill="rgba(163,171,191,0.1)" stroke="#6E768A" stroke-width="1"/>
+<rect x="952" y="416" width="28" height="12" rx="2" fill="none" stroke="rgba(163,171,191,0.5)" stroke-width="0.8"/>
+<text x="966.0" y="425" fill="#A3ABBF" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">WIN</text>
+<text x="1084.0" y="442" fill="#E9ECF4" font-size="12" font-family="'Geist', system-ui, sans-serif" text-anchor="middle" font-weight="600">opencode · Windows</text>
+<text x="1084.0" y="458" fill="#A3ABBF" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">opencode/windows/install.ps1 -Airgap</text>
+<line x1="40" y1="624" x2="1240" y2="624" stroke="rgba(233,236,244,0.1)" stroke-width="0.8"/>
+<text x="40" y="644" fill="#A3ABBF" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="start" letter-spacing="0.14em">LEGEND</text>
+<rect x="116" y="634" width="24" height="12" rx="2" fill="rgba(124,108,242,0.12)" stroke="#7C6CF2" stroke-width="1"/>
+<text x="148" y="643" fill="#A3ABBF" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="start">Key artifact / step</text>
+<rect x="280" y="634" width="24" height="12" rx="2" fill="rgba(233,236,244,0.02)" stroke="rgba(233,236,244,0.32)" stroke-width="1" stroke-dasharray="4,3"/>
+<text x="312" y="643" fill="#A3ABBF" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="start">Out of band</text>
+<line x1="400" y1="640" x2="428" y2="640" stroke="#7C6CF2" stroke-width="1.2"/>
+<polygon points="428,637 436,640 428,643" fill="#7C6CF2"/>
+<text x="444" y="643" fill="#A3ABBF" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="start">Physical transfer</text>
+<line x1="564" y1="640" x2="592" y2="640" stroke="#A3ABBF" stroke-width="1.2" stroke-dasharray="4,3"/>
+<polygon points="592,637 600,640 592,643" fill="#A3ABBF"/>
+<text x="608" y="643" fill="#A3ABBF" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="start">Separate transfer (model)</text>
+<line x1="772" y1="640" x2="800" y2="640" stroke="#A3ABBF" stroke-width="1.2"/>
+<polygon points="800,637 808,640 800,643" fill="#A3ABBF"/>
+<text x="816" y="643" fill="#A3ABBF" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="start">Next step</text>
+    </svg>
+  </div>
+</body>
+</html>

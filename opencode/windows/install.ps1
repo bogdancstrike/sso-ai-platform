@@ -27,6 +27,7 @@ $Utf8NoBom = New-Object System.Text.UTF8Encoding $false
 New-Item -ItemType Directory -Force -Path (Join-Path $CfgDir "plugins"), (Join-Path $CfgDir "tui-plugins") | Out-Null
 Copy-Item (Join-Path $Here "plugins\ai-platform-auth.ts")      (Join-Path $CfgDir "plugins\ai-platform-auth.ts") -Force
 Copy-Item (Join-Path $Here "tui-plugins\ai-platform-login.ts") (Join-Path $CfgDir "tui-plugins\ai-platform-login.ts") -Force
+Copy-Item (Join-Path $Here "ai-platform-rules.md") (Join-Path $CfgDir "ai-platform-rules.md") -Force
 Write-Host "installed  $CfgDir\plugins\ai-platform-auth.ts"
 Write-Host "installed  $CfgDir\tui-plugins\ai-platform-login.ts"
 
@@ -83,6 +84,10 @@ function Merge-JsonFile($target, $source) {
     if (-not $merged.Contains("skills")) { $merged["skills"] = [ordered]@{} }
     if (-not $merged["skills"].Contains("paths")) { $merged["skills"]["paths"] = @() }
     if (@($merged["skills"]["paths"]) -notcontains $skillsDir) { $merged["skills"]["paths"] = @($merged["skills"]["paths"]) + $skillsDir }
+    # platform rules (spec-driven development) are always part of the system prompt
+    $rules = Join-Path $CfgDir "ai-platform-rules.md"
+    if (-not $merged.Contains("instructions")) { $merged["instructions"] = @() }
+    if (@($merged["instructions"]) -notcontains $rules) { $merged["instructions"] = @($merged["instructions"]) + $rules }
   }
   [System.IO.File]::WriteAllText($target, ($merged | ConvertTo-Json -Depth 32), $Utf8NoBom)
   Write-Host "merged     $target (backup: $(Split-Path -Leaf $target).bak.$Stamp)"

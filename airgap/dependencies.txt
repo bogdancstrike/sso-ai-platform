@@ -31,10 +31,10 @@ binary | opencode-windows-x64        | v1.19.6 | https://github.com/sst/opencode
 npm | @opencode-ai/plugin | 1.19.6 | https://registry.npmjs.org | npm/opencode-config-node_modules.tar.gz
 
 # ---------------------------------------------------------------- Skills
-# The curated skills (69) are vendored in skills/ecc (MIT, from affaan-m/ecc @ 4adeee6). The bundle is a small git
-# repository built from that folder (skills/<name>/ + LICENSE) for the internal git mirror behind ECC_GIT_URL,
+# The curated skills are vendored in skills/ecc (69, MIT, from affaan-m/ecc @ 4adeee6) and skills/platform (openspec).
+# The bundle is a small git repository built from those folders (skills/<name>/ + LICENSE) for the internal git mirror behind ECC_GIT_URL,
 # so the LiteLLM "Skills" marketplace entries (git-subdir sources) resolve without internet.
-git | ecc-skills | built from skills/ecc | local:skills/ecc | git/ecc-skills.bundle
+git | ecc-skills | built from skills/ (ecc + platform) | local:skills | git/ecc-skills.bundle
 
 # ---------------------------------------------------------------- Model weights (NOT downloaded)
 # Provide them separately (docs/AIRGAP.md, "Model weights").

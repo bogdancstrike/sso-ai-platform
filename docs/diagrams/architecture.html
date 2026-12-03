@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SSO AI Platform architecture</title>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --color-paper:  #0B0D12;
+      --color-ink:    #E9ECF4;
+      --color-muted:  #A3ABBF;
+      --color-accent: #7C6CF2;
+      --color-link:   #8FB3FF;
+      --color-cyan:   #5FE1F5;
+      --font-sans:  'Geist', system-ui, sans-serif;
+      --font-serif: 'Instrument Serif', serif;
+      --font-mono:  'Geist Mono', ui-monospace, monospace;
+    }
+    body { font-family: var(--font-sans); background: var(--color-paper); color: var(--color-ink);
+           min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 3rem 2rem; }
+    .frame { max-width: 1200px; width: 100%; }
+    .eyebrow { font-family: var(--font-mono); font-size: 0.66rem; font-weight: 500; letter-spacing: 0.18em;
+               text-transform: uppercase; color: var(--color-muted); margin-bottom: 0.5rem; }
+    h1 { font-family: var(--font-serif); font-size: clamp(1.5rem, 2.4vw + 0.75rem, 2rem); font-weight: 400;
+         letter-spacing: -0.02em; line-height: 1.15; color: var(--color-ink); margin-bottom: 1.5rem; }
+    svg { width: 100%; min-width: 900px; display: block; }
+  </style>
+</head>
+<body>
+  <div class="frame">
+    <p class="eyebrow">Architecture · SSO AI Platform</p>
+    <h1>SSO AI Platform architecture</h1>
+    <svg viewBox="0 0 1200 820" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="architecture-title architecture-desc">
+      <title id="architecture-title">SSO AI Platform architecture</title>
+      <desc id="architecture-desc">Architecture showing browsers and the opencode CLI signing in through Keycloak, Open WebUI and opencode sending the user&#x27;s Keycloak token to LiteLLM, which validates it, records spend in Postgres and routes to Ollama.</desc>
+      <defs>
+<marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#A3ABBF"/></marker>
+<marker id="arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#7C6CF2"/></marker>
+<marker id="arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#8FB3FF"/></marker>
+<marker id="arrow-cyan" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#5FE1F5"/></marker>
+      </defs>
+      <rect width="100%" height="100%" fill="#0B0D12"/>
+<rect x="320" y="632" width="840" height="112" rx="8" fill="rgba(233,236,244,0.02)" stroke="rgba(233,236,244,0.12)" stroke-width="0.8"/><rect x="332" y="626" width="148" height="12" rx="2" fill="#0B0D12"/><text x="406.0" y="635" fill="rgba(233,236,244,0.5)" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.14em">ONE-SHOT · BACKGROUND JOBS</text>
+<path d="M 240,108 L 320,108" fill="none" stroke="#A3ABBF" stroke-width="1.2" marker-end="url(#arrow)"/>
+<path d="M 140,144 L 140,272" fill="none" stroke="#8FB3FF" stroke-width="1.2" marker-end="url(#arrow-link)"/>
+<path d="M 320,128 L 288,128 Q 280,128 280,136 L 280,288 Q 280,296 272,296 L 240,296" fill="none" stroke="#8FB3FF" stroke-width="1.2" marker-end="url(#arrow-link)"/>
+<path d="M 240,344 L 320,344" fill="none" stroke="#A3ABBF" stroke-width="1.2" marker-end="url(#arrow)"/>
+<path d="M 640,448 L 640,352 Q 640,344 632,344 L 520,344" fill="none" stroke="#A3ABBF" stroke-width="1.2" marker-end="url(#arrow)"/>
+<path d="M 520,108 L 720,108 Q 728,108 728,116 L 728,448" fill="none" stroke="#5FE1F5" stroke-width="1.2" marker-end="url(#arrow-cyan)"/>
+<path d="M 120,72 L 120,48 Q 120,40 128,40 L 792,40 Q 800,40 800,48 L 800,448" fill="none" stroke="#A3ABBF" stroke-width="1.2" marker-end="url(#arrow)"/>
+<path d="M 600,480 L 168,480 Q 160,480 160,472 L 160,368" fill="none" stroke="#8FB3FF" stroke-width="1" stroke-dasharray="4,3" marker-end="url(#arrow-link)"/>
+<path d="M 100,496 L 100,368" fill="none" stroke="#8FB3FF" stroke-width="1.2" marker-end="url(#arrow-link)"/>
+<path d="M 240,560 L 600,560" fill="none" stroke="#5FE1F5" stroke-width="1.2" marker-end="url(#arrow-cyan)"/>
+<path d="M 856,496 L 944,496" fill="none" stroke="#7C6CF2" stroke-width="1.4" marker-end="url(#arrow-accent)"/>
+<path d="M 728,664 L 728,608" fill="none" stroke="#A3ABBF" stroke-width="1" stroke-dasharray="4,3" marker-end="url(#arrow)"/>
+<path d="M 1052,664 L 1052,544" fill="none" stroke="#A3ABBF" stroke-width="1" stroke-dasharray="4,3" marker-end="url(#arrow)"/>
+<rect x="264.0" y="89" width="32" height="12" rx="2" fill="#0B0D12"/><text x="280" y="98" fill="#A3ABBF" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">CHAT</text>
+<rect x="148" y="203" width="40" height="12" rx="2" fill="#0B0D12"/><text x="153" y="212" fill="#8FB3FF" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="start" letter-spacing="0.06em">LOGIN</text>
+<rect x="288" y="203" width="32" height="12" rx="2" fill="#0B0D12"/><text x="293" y="212" fill="#8FB3FF" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="start" letter-spacing="0.06em">OIDC</text>
+<rect x="596.0" y="89" width="56" height="12" rx="2" fill="#0B0D12"/><text x="624" y="98" fill="#5FE1F5" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">USER JWT</text>
+<rect x="404.0" y="21" width="112" height="12" rx="2" fill="#0B0D12"/><text x="460" y="30" fill="#A3ABBF" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">ADMIN UI (:4000/ui)</text>
+<rect x="648" y="391" width="40" height="12" rx="2" fill="#0B0D12"/><text x="653" y="400" fill="#A3ABBF" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="start" letter-spacing="0.06em">SPEND</text>
+<rect x="344.0" y="461" width="80" height="12" rx="2" fill="#0B0D12"/><text x="384" y="470" fill="#8FB3FF" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">JWKS · UI SSO</text>
+<rect x="108" y="427" width="44" height="12" rx="2" fill="#0B0D12"/><text x="113" y="436" fill="#8FB3FF" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="start" letter-spacing="0.06em">/LOGIN</text>
+<rect x="392.0" y="541" width="56" height="12" rx="2" fill="#0B0D12"/><text x="420" y="550" fill="#5FE1F5" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">USER JWT</text>
+<rect x="884.0" y="477" width="32" height="12" rx="2" fill="#0B0D12"/><text x="900" y="486" fill="#7C6CF2" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">CHAT</text>
+<rect x="736" y="631" width="64" height="12" rx="2" fill="#0B0D12"/><text x="741" y="640" fill="#A3ABBF" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="start" letter-spacing="0.06em">/v1/skills</text>
+<rect x="1060" y="599" width="92" height="12" rx="2" fill="#0B0D12"/><text x="1065" y="608" fill="#A3ABBF" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="start" letter-spacing="0.06em">PULL IF MISSING</text>
+<rect x="40" y="72" width="200" height="72" rx="6" fill="#0B0D12"/>
+<rect x="40" y="72" width="200" height="72" rx="6" fill="rgba(163,171,191,0.1)" stroke="#6E768A" stroke-width="1"/>
+<rect x="48" y="80" width="32" height="12" rx="2" fill="none" stroke="rgba(163,171,191,0.5)" stroke-width="0.8"/>
+<text x="64.0" y="89" fill="#A3ABBF" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">USER</text>
+<text x="140.0" y="106" fill="#E9ECF4" font-size="12" font-family="'Geist', system-ui, sans-serif" text-anchor="middle" font-weight="600">Browser</text>
+<text x="140.0" y="122" fill="#A3ABBF" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">chat · admin · login</text>
+<rect x="40" y="272" width="200" height="96" rx="6" fill="#0B0D12"/>
+<rect x="40" y="272" width="200" height="96" rx="6" fill="rgba(124,108,242,0.12)" stroke="#7C6CF2" stroke-width="1"/>
+<rect x="48" y="280" width="28" height="12" rx="2" fill="none" stroke="rgba(124,108,242,0.5)" stroke-width="0.8"/>
+<text x="62.0" y="289" fill="#7C6CF2" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">IDP</text>
+<text x="140.0" y="306" fill="#E9ECF4" font-size="12" font-family="'Geist', system-ui, sans-serif" text-anchor="middle" font-weight="600">Keycloak</text>
+<text x="140.0" y="322" fill="#A3ABBF" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">realm ai-platform</text>
+<text x="140.0" y="335" fill="#A3ABBF" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">:8080 · login theme</text>
+<text x="140.0" y="348" fill="#A3ABBF" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">OIDC · PKCE S256</text>
+<rect x="40" y="496" width="200" height="112" rx="6" fill="#0B0D12"/>
+<rect x="40" y="496" width="200" height="112" rx="6" fill="rgba(163,171,191,0.1)" stroke="#6E768A" stroke-width="1"/>
+<rect x="48" y="504" width="28" height="12" rx="2" fill="none" stroke="rgba(163,171,191,0.5)" stroke-width="0.8"/>
+<text x="62.0" y="513" fill="#A3ABBF" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">CLI</text>
+<text x="140.0" y="530" fill="#E9ECF4" font-size="12" font-family="'Geist', system-ui, sans-serif" text-anchor="middle" font-weight="600">opencode</text>
+<text x="140.0" y="546" fill="#A3ABBF" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">Linux · Windows</text>
+<text x="140.0" y="559" fill="#A3ABBF" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">ai-platform-auth</text>
+<text x="140.0" y="572" fill="#A3ABBF" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">ai-platform-login</text>
+<text x="140.0" y="585" fill="#A3ABBF" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">/login · /logout</text>
+<rect x="320" y="72" width="200" height="72" rx="6" fill="#0B0D12"/>
+<rect x="320" y="72" width="200" height="72" rx="6" fill="rgba(233,236,244,0.04)" stroke="rgba(233,236,244,0.55)" stroke-width="1"/>
+<rect x="328" y="80" width="20" height="12" rx="2" fill="none" stroke="rgba(163,171,191,0.5)" stroke-width="0.8"/>
+<text x="338.0" y="89" fill="#A3ABBF" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">UI</text>
+<text x="420.0" y="106" fill="#E9ECF4" font-size="12" font-family="'Geist', system-ui, sans-serif" text-anchor="middle" font-weight="600">Open WebUI</text>
+<text x="420.0" y="122" fill="#A3ABBF" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">:3000 · chat UI</text>
+<rect x="320" y="296" width="200" height="80" rx="6" fill="#0B0D12"/>
+<rect x="320" y="296" width="200" height="80" rx="6" fill="rgba(233,236,244,0.06)" stroke="#A3ABBF" stroke-width="1"/>
+<rect x="328" y="304" width="20" height="12" rx="2" fill="none" stroke="rgba(163,171,191,0.5)" stroke-width="0.8"/>
+<text x="338.0" y="313" fill="#A3ABBF" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">DB</text>
+<text x="420.0" y="332" fill="#E9ECF4" font-size="12" font-family="'Geist', system-ui, sans-serif" text-anchor="middle" font-weight="600">Postgres 17</text>
+<text x="420.0" y="348" fill="#A3ABBF" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">db keycloak · db litellm</text>
+<rect x="600" y="448" width="256" height="160" rx="6" fill="#0B0D12"/>
+<rect x="600" y="448" width="256" height="160" rx="6" fill="rgba(124,108,242,0.12)" stroke="#7C6CF2" stroke-width="1"/>
+<rect x="608" y="456" width="48" height="12" rx="2" fill="none" stroke="rgba(124,108,242,0.5)" stroke-width="0.8"/>
+<text x="632.0" y="465" fill="#7C6CF2" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">GATEWAY</text>
+<text x="728.0" y="491" fill="#E9ECF4" font-size="12" font-family="'Geist', system-ui, sans-serif" text-anchor="middle" font-weight="600">LiteLLM OSS</text>
+<text x="728.0" y="507" fill="#A3ABBF" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">:4000 · /v1 · admin UI</text>
+<text x="728.0" y="520" fill="#E9ECF4" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">custom_auth: JWKS · iss</text>
+<text x="728.0" y="533" fill="#E9ECF4" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">aud=litellm</text>
+<text x="728.0" y="546" fill="#A3ABBF" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">litellm-admin → proxy_admin</text>
+<text x="728.0" y="559" fill="#A3ABBF" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">litellm-user → internal_user</text>
+<text x="728.0" y="572" fill="#A3ABBF" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">spend per user</text>
+<rect x="944" y="448" width="216" height="96" rx="6" fill="#0B0D12"/>
+<rect x="944" y="448" width="216" height="96" rx="6" fill="rgba(233,236,244,0.04)" stroke="rgba(233,236,244,0.55)" stroke-width="1"/>
+<rect x="952" y="456" width="36" height="12" rx="2" fill="none" stroke="rgba(163,171,191,0.5)" stroke-width="0.8"/>
+<text x="970.0" y="465" fill="#A3ABBF" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">MODEL</text>
+<text x="1052.0" y="485" fill="#E9ECF4" font-size="12" font-family="'Geist', system-ui, sans-serif" text-anchor="middle" font-weight="600">Ollama</text>
+<text x="1052.0" y="501" fill="#A3ABBF" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">qwen3.5:9b</text>
+<text x="1052.0" y="514" fill="#A3ABBF" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">64k context · GPU</text>
+<rect x="336" y="664" width="216" height="64" rx="6" fill="#0B0D12"/>
+<rect x="336" y="664" width="216" height="64" rx="6" fill="rgba(233,236,244,0.02)" stroke="rgba(233,236,244,0.32)" stroke-width="1" stroke-dasharray="4,3"/>
+<rect x="344" y="672" width="28" height="12" rx="2" fill="none" stroke="rgba(110,118,138,0.5)" stroke-width="0.8"/>
+<text x="358.0" y="681" fill="#6E768A" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">SVC</text>
+<text x="444.0" y="698" fill="#E9ECF4" font-size="12" font-family="'Geist', system-ui, sans-serif" text-anchor="middle" font-weight="600">skills-sync</text>
+<text x="444.0" y="714" fill="#A3ABBF" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">LiteLLM → Open WebUI · 300 s</text>
+<rect x="648" y="664" width="160" height="64" rx="6" fill="#0B0D12"/>
+<rect x="648" y="664" width="160" height="64" rx="6" fill="rgba(233,236,244,0.02)" stroke="rgba(233,236,244,0.32)" stroke-width="1" stroke-dasharray="4,3"/>
+<rect x="656" y="672" width="28" height="12" rx="2" fill="none" stroke="rgba(110,118,138,0.5)" stroke-width="0.8"/>
+<text x="670.0" y="681" fill="#6E768A" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">JOB</text>
+<text x="728.0" y="698" fill="#E9ECF4" font-size="12" font-family="'Geist', system-ui, sans-serif" text-anchor="middle" font-weight="600">skills-seed</text>
+<text x="728.0" y="714" fill="#A3ABBF" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">skills/ecc → LiteLLM</text>
+<rect x="972" y="664" width="160" height="64" rx="6" fill="#0B0D12"/>
+<rect x="972" y="664" width="160" height="64" rx="6" fill="rgba(233,236,244,0.02)" stroke="rgba(233,236,244,0.32)" stroke-width="1" stroke-dasharray="4,3"/>
+<rect x="980" y="672" width="28" height="12" rx="2" fill="none" stroke="rgba(110,118,138,0.5)" stroke-width="0.8"/>
+<text x="994.0" y="681" fill="#6E768A" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">JOB</text>
+<text x="1052.0" y="698" fill="#E9ECF4" font-size="12" font-family="'Geist', system-ui, sans-serif" text-anchor="middle" font-weight="600">ollama-pull</text>
+<text x="1052.0" y="714" fill="#A3ABBF" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">qwen3.5:9b</text>
+<line x1="40" y1="768" x2="1160" y2="768" stroke="rgba(233,236,244,0.1)" stroke-width="0.8"/>
+<text x="40" y="788" fill="#A3ABBF" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="start" letter-spacing="0.14em">LEGEND</text>
+<rect x="116" y="778" width="24" height="12" rx="2" fill="rgba(124,108,242,0.12)" stroke="#7C6CF2" stroke-width="1"/>
+<text x="148" y="787" fill="#A3ABBF" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="start">Focal</text>
+<rect x="204" y="778" width="24" height="12" rx="2" fill="rgba(233,236,244,0.04)" stroke="rgba(233,236,244,0.55)" stroke-width="1"/>
+<text x="236" y="787" fill="#A3ABBF" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="start">Service</text>
+<rect x="304" y="778" width="24" height="12" rx="2" fill="rgba(233,236,244,0.06)" stroke="#A3ABBF" stroke-width="1"/>
+<text x="336" y="787" fill="#A3ABBF" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="start">Store</text>
+<rect x="392" y="778" width="24" height="12" rx="2" fill="rgba(233,236,244,0.02)" stroke="rgba(233,236,244,0.32)" stroke-width="1" stroke-dasharray="4,3"/>
+<text x="424" y="787" fill="#A3ABBF" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="start">Job</text>
+<line x1="472" y1="784" x2="500" y2="784" stroke="#8FB3FF" stroke-width="1.2"/>
+<polygon points="500,781 508,784 500,787" fill="#8FB3FF"/>
+<text x="516" y="787" fill="#A3ABBF" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="start">OIDC login (PKCE)</text>
+<line x1="636" y1="784" x2="664" y2="784" stroke="#5FE1F5" stroke-width="1.2"/>
+<polygon points="664,781 672,784 664,787" fill="#5FE1F5"/>
+<text x="680" y="787" fill="#A3ABBF" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="start">Bearer: user&#x27;s Keycloak JWT</text>
+<line x1="856" y1="784" x2="884" y2="784" stroke="#A3ABBF" stroke-width="1.2"/>
+<polygon points="884,781 892,784 884,787" fill="#A3ABBF"/>
+<text x="900" y="787" fill="#A3ABBF" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="start">Internal</text>
+    </svg>
+  </div>
+</body>
+</html>

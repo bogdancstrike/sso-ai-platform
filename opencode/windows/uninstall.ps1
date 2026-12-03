@@ -10,7 +10,7 @@ $CfgDir   = Join-Path $CfgBase "opencode"
 $DataDir  = Join-Path $DataBase "opencode"
 $Utf8NoBom = New-Object System.Text.UTF8Encoding $false
 
-Remove-Item -Force -ErrorAction SilentlyContinue (Join-Path $CfgDir "plugins\ai-platform-auth.ts"), (Join-Path $CfgDir "tui-plugins\ai-platform-login.ts")
+Remove-Item -Force -ErrorAction SilentlyContinue (Join-Path $CfgDir "plugins\ai-platform-auth.ts"), (Join-Path $CfgDir "tui-plugins\ai-platform-login.ts"), (Join-Path $CfgDir "ai-platform-rules.md")
 
 function Edit-Json($path, [scriptblock]$fn) {
   if (-not (Test-Path $path)) { return }
@@ -26,6 +26,10 @@ Edit-Json (Join-Path $CfgDir "opencode.json") {
   if ($o.skills -and $o.skills.paths) {
     $o.skills.paths = @($o.skills.paths | Where-Object { $_ -notlike "*ai-platform-skills" })
     if ($o.skills.paths.Count -eq 0) { $o.PSObject.Properties.Remove("skills") }
+  }
+  if ($o.instructions) {
+    $o.instructions = @($o.instructions | Where-Object { $_ -notlike "*ai-platform-rules.md" })
+    if ($o.instructions.Count -eq 0) { $o.PSObject.Properties.Remove("instructions") }
   }
   foreach ($k in "model", "small_model") {
     if ($o.$k -and "$($o.$k)".StartsWith("ai-platform/")) { $o.PSObject.Properties.Remove($k) }

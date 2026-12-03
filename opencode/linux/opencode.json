@@ -43,5 +43,23 @@
     "websearch": "deny"
   },
   "lsp": false,
-  "formatter": false
+  "formatter": false,
+  "command": {
+    "spec": {
+      "description": "Spec-driven development (OpenSpec): proposal -> specs -> tasks -> implement",
+      "template": "Load the `openspec` skill with the skill tool and follow its workflow strictly (context -> change proposal, spec deltas and tasks under openspec/ -> ask me to approve -> implement -> archive) for:\n\n$ARGUMENTS\n\nIf no request is given above, show the active changes in openspec/changes/ and the specs in openspec/specs/, then ask what to specify next."
+    },
+    "specs": {
+      "description": "Spec-driven development (OpenSpec): proposal -> specs -> tasks -> implement",
+      "template": "Load the `openspec` skill with the skill tool and follow its workflow strictly (context -> change proposal, spec deltas and tasks under openspec/ -> ask me to approve -> implement -> archive) for:\n\n$ARGUMENTS\n\nIf no request is given above, show the active changes in openspec/changes/ and the specs in openspec/specs/, then ask what to specify next."
+    },
+    "openspec": {
+      "description": "Spec-driven development (OpenSpec): proposal -> specs -> tasks -> implement",
+      "template": "Load the `openspec` skill with the skill tool and follow its workflow strictly (context -> change proposal, spec deltas and tasks under openspec/ -> ask me to approve -> implement -> archive) for:\n\n$ARGUMENTS\n\nIf no request is given above, show the active changes in openspec/changes/ and the specs in openspec/specs/, then ask what to specify next."
+    },
+    "openspecs": {
+      "description": "Spec-driven development (OpenSpec): proposal -> specs -> tasks -> implement",
+      "template": "Load the `openspec` skill with the skill tool and follow its workflow strictly (context -> change proposal, spec deltas and tasks under openspec/ -> ask me to approve -> implement -> archive) for:\n\n$ARGUMENTS\n\nIf no request is given above, show the active changes in openspec/changes/ and the specs in openspec/specs/, then ask what to specify next."
+    }
+  }
 }

@@ -140,17 +140,19 @@ services:
       retries: 30
       start_period: 30s
 
-  # One-shot: load the vendored ECC skills (skills/ecc, 69 developer skills) into LiteLLM. Idempotent.
+  # One-shot: load the skills (skills/ecc: 69 curated ECC skills, skills/platform: AI Platform skills such as
+  # openspec) into LiteLLM. Idempotent.
   skills-seed:
     image: ghcr.io/berriai/litellm:${LITELLM_TAG:-v1.108.0}
     # --prune: skills/ecc is the source of truth (skills removed from the folder are removed from LiteLLM)
-    entrypoint: ["python", "/seed/seed_skills.py", "--dir", "/skills", "--url", "http://litellm:4000", "--prune"]
+    entrypoint: ["python", "/seed/seed_skills.py", "--dir", "/skills/ecc", "--dir", "/skills/platform",
+                 "--url", "http://litellm:4000", "--prune"]
     environment:
       LITELLM_MASTER_KEY: ${LITELLM_MASTER_KEY:-sk-ai-platform-master-key}
       ECC_GIT_URL: ${ECC_GIT_URL:-https://github.com/affaan-m/ecc.git}
     volumes:
       - ./scripts/seed_skills.py:/seed/seed_skills.py:ro
-      - ./skills/ecc:/skills:ro
+      - ./skills:/skills:ro
     depends_on:
       litellm:
         condition: service_healthy

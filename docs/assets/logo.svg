@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="AI Platform">
+  <!-- AI Platform mark: code brackets around an AI spark (agent), on a two-unit server stack (on-prem). -->
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#8FB3FF"/><stop offset=".55" stop-color="#7C6CF2"/><stop offset="1" stop-color="#5FE1F5"/>
+    </linearGradient>
+  </defs>
+  <rect x="1" y="1" width="62" height="62" rx="15" fill="#151925" stroke="#2A3145" stroke-width="1.5"/>
+  <path d="M22 15 L13 25 L22 35" fill="none" stroke="url(#g)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M42 15 L51 25 L42 35" fill="none" stroke="url(#g)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M32 16.5 C32.8 22.6 34.4 24.2 40.5 25 C34.4 25.8 32.8 27.4 32 33.5 C31.2 27.4 29.6 25.8 23.5 25 C29.6 24.2 31.2 22.6 32 16.5 Z" fill="url(#g)"/>
+  <rect x="16" y="41.5" width="32" height="7" rx="3.5" fill="none" stroke="#3A4360" stroke-width="1.6"/>
+  <rect x="16" y="51" width="32" height="7" rx="3.5" fill="none" stroke="#3A4360" stroke-width="1.6"/>
+  <circle cx="21" cy="45" r="1.5" fill="#5BD6A2"/>
+  <circle cx="21" cy="54.5" r="1.5" fill="#5BD6A2"/>
+  <path d="M27 45 H42 M27 54.5 H37" stroke="#3A4360" stroke-width="1.6" stroke-linecap="round"/>
+</svg>

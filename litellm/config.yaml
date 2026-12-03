@@ -11,7 +11,7 @@ model_list:
 
 litellm_settings:
   drop_params: true
-  # Publish the stored skills (ECC, MIT-licensed) at /.well-known/agent-skills/index.json so agents
+  # Publish the stored skills (ECC, MIT-licensed) at /.well-known/skills/index.json so agents
   # can discover/download them. Unauthenticated by design of the discovery spec - only store public skills.
   public_skills_index: true
 

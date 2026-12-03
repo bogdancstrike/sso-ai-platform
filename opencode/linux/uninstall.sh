@@ -4,7 +4,7 @@
 set -euo pipefail
 CFG_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/opencode"
 DATA_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/opencode"
-rm -f "$CFG_DIR/plugins/ai-platform-auth.ts" "$CFG_DIR/tui-plugins/ai-platform-login.ts"
+rm -f "$CFG_DIR/plugins/ai-platform-auth.ts" "$CFG_DIR/tui-plugins/ai-platform-login.ts" "$CFG_DIR/ai-platform-rules.md"
 python3 - "$CFG_DIR/opencode.json" "$CFG_DIR/tui.json" "$DATA_DIR/auth.json" <<'PY'
 import json, os, sys
 cfg, tui, auth = sys.argv[1:4]
@@ -19,6 +19,9 @@ def cfg_fn(d):
     sk["paths"] = [p for p in sk.get("paths", []) if not p.rstrip("/").endswith("ai-platform-skills")]
     if not sk.get("paths"):
         d.pop("skills", None)
+    d["instructions"] = [i for i in d.get("instructions", []) if not i.endswith("ai-platform-rules.md")]
+    if not d["instructions"]:
+        d.pop("instructions")
     for k in ("model", "small_model"):
         if str(d.get(k, "")).startswith("ai-platform/"):
             d.pop(k)

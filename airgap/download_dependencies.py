@@ -106,10 +106,11 @@ def do_git(e: dict, dest: Path) -> None:
         src = HERE.parent / e["source"][len("local:"):]
         with tempfile.TemporaryDirectory() as tmp:
             repo = Path(tmp) / "repo"
-            shutil.copytree(src, repo / "skills", ignore=shutil.ignore_patterns("LICENSE", "SOURCE.txt"))
-            for extra in ("LICENSE", "SOURCE.txt"):
-                if (src / extra).exists():
-                    shutil.copy2(src / extra, repo / extra)
+            # every <group>/<skill>/SKILL.md under src becomes skills/<skill>/ (the marketplace path layout)
+            for skill_md in sorted(src.glob("*/*/SKILL.md")):
+                shutil.copytree(skill_md.parent, repo / "skills" / skill_md.parent.name)
+            for extra in sorted(src.glob("*/LICENSE")) + sorted(src.glob("*/SOURCE.txt")):
+                shutil.copy2(extra, repo / f"{extra.parent.name}-{extra.name}")
             git = ["git", "-C", str(repo), "-c", "user.name=ai-platform", "-c", "user.email=ai-platform@localhost"]
             run(["git", "init", "--quiet", "-b", "main", str(repo)])
             run(git + ["add", "-A"])

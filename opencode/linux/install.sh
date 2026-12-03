@@ -21,6 +21,7 @@ command -v python3 >/dev/null || { echo "python3 is required by this installer" 
 mkdir -p "$CFG_DIR/plugins" "$CFG_DIR/tui-plugins"
 cp "$HERE/plugins/ai-platform-auth.ts" "$CFG_DIR/plugins/ai-platform-auth.ts"
 cp "$HERE/tui-plugins/ai-platform-login.ts" "$CFG_DIR/tui-plugins/ai-platform-login.ts"
+cp "$HERE/ai-platform-rules.md" "$CFG_DIR/ai-platform-rules.md"
 echo "installed  $CFG_DIR/plugins/ai-platform-auth.ts"
 echo "installed  $CFG_DIR/tui-plugins/ai-platform-login.ts"
 
@@ -54,6 +55,11 @@ if prov:
     paths = out.setdefault("skills", {}).setdefault("paths", [])
     if cache not in paths:
         paths.append(cache)
+    # platform rules (spec-driven development) are always part of the system prompt
+    rules = os.path.join(os.path.dirname(dst_path), "ai-platform-rules.md")
+    instr = out.setdefault("instructions", [])
+    if rules not in instr:
+        instr.append(rules)
 json.dump(out, open(dst_path, "w"), indent=2)
 PY
   echo "merged     $dst (backup: $(basename "$dst").bak.$STAMP)"

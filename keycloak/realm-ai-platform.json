@@ -298,5 +298,7 @@
   "loginTheme": "ai-platform",
   "rememberMe": true,
   "ssoSessionIdleTimeoutRememberMe": 2592000,
-  "ssoSessionMaxLifespanRememberMe": 2592000
+  "ssoSessionMaxLifespanRememberMe": 2592000,
+  "offlineSessionMaxLifespanEnabled": true,
+  "offlineSessionMaxLifespan": 2592000
 }

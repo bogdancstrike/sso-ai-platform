@@ -3,15 +3,16 @@
 
 Each sub-directory containing a SKILL.md is zipped (<name>/SKILL.md + its files) and uploaded
 to LiteLLM's DB-backed skills store (POST /v1/skills, custom_llm_provider=litellm_proxy).
-Skills whose display_title already exists are skipped, so re-running is safe.
+Unchanged skills are skipped and changed ones (SKILL.md differs from LiteLLM's copy) are replaced,
+so re-running is safe.
 
 It also registers every skill in LiteLLM's Claude Code plugin marketplace (/claude-code/plugins),
 which is what the LiteLLM admin UI "Skills" page lists. Those entries point at the skill folder in a
 git repository (ECC_GIT_URL, default the upstream ECC repo; set it to an internal mirror when air-gapped).
 
 Usage:
-  python3 scripts/seed_skills.py [--dir skills/ecc] [--url http://localhost:4000] [--key sk-...] [--prune]
-Env: LITELLM_URL, LITELLM_MASTER_KEY, SKILLS_DIR, ECC_GIT_URL, ECC_GIT_PATH_PREFIX (default "skills")
+  python3 scripts/seed_skills.py [--dir skills/ecc --dir skills/platform] [--url http://localhost:4000] [--key sk-...] [--prune]
+Env: LITELLM_URL, LITELLM_MASTER_KEY, SKILLS_DIR (comma separated), ECC_GIT_URL, ECC_GIT_PATH_PREFIX (default "skills")
 """
 from __future__ import annotations
 
@@ -76,6 +77,28 @@ def existing_skills(base: str, key: str) -> dict[str, str]:
     """display_title -> skill id. The litellm_proxy store ignores after_id, so fetch one large page."""
     page = request(f"{base}/v1/skills?custom_llm_provider=litellm_proxy&limit=5000", key)
     return {s["display_title"]: s["id"] for s in page.get("data", [])}
+
+
+def published_archives(base: str) -> dict[str, str]:
+    """name -> archive URL from LiteLLM's public skills index (empty if the index is disabled)."""
+    try:
+        with urllib.request.urlopen(f"{base}/.well-known/skills/index.json", timeout=30) as r:
+            return {s["name"]: s["url"] for s in json.load(r).get("skills", [])}
+    except Exception:
+        return {}
+
+
+def published_skill_md(url: str | None) -> str | None:
+    """SKILL.md text stored in LiteLLM for one skill, or None if it cannot be read (then nothing is replaced)."""
+    if not url:
+        return None
+    try:
+        with urllib.request.urlopen(url, timeout=30) as r:
+            z = zipfile.ZipFile(io.BytesIO(r.read()))
+        name = next(n for n in z.namelist() if n.rsplit("/", 1)[-1] == "SKILL.md")
+        return z.read(name).decode("utf-8", errors="ignore")
+    except Exception:
+        return None
 
 
 def delete(url: str, key: str) -> None:
@@ -143,7 +166,8 @@ def wait_ready(base: str, timeout: int = 300) -> None:
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--dir", default=os.getenv("SKILLS_DIR", "skills/ecc"))
+    ap.add_argument("--dir", action="append",
+                    help="skills folder (repeatable); default: $SKILLS_DIR (comma separated) or skills/ecc + skills/platform")
     ap.add_argument("--url", default=os.getenv("LITELLM_URL", "http://localhost:4000"))
     ap.add_argument("--key", default=os.getenv("LITELLM_MASTER_KEY", "sk-ai-platform-master-key"))
     ap.add_argument("--prune", action="store_true",
@@ -152,15 +176,22 @@ def main() -> None:
     base = a.url.rstrip("/")
     wait_ready(base)
 
-    skills = sorted(p.parent for p in Path(a.dir).glob("*/SKILL.md"))
+    dirs = a.dir or [d for d in os.getenv("SKILLS_DIR", "skills/ecc,skills/platform").split(",") if d]
+    skills = sorted((p.parent for d in dirs for p in Path(d).glob("*/SKILL.md")), key=lambda p: p.name)
     have = existing_skills(base, a.key)
-    created = skipped = failed = 0
+    archive_urls = published_archives(base)
+    created = skipped = updated = failed = 0
     for d in skills:
-        meta = frontmatter((d / "SKILL.md").read_text(encoding="utf-8", errors="ignore"))
+        local_md = (d / "SKILL.md").read_text(encoding="utf-8", errors="ignore")
+        meta = frontmatter(local_md)
         title = meta.get("name") or d.name
         if title in have:
-            skipped += 1
-            continue
+            if published_skill_md(archive_urls.get(title)) in (None, local_md):
+                skipped += 1
+                continue
+            # content changed in the folder: replace the stored copy
+            delete(f"{base}/v1/skills/{have[title]}?custom_llm_provider=litellm_proxy", a.key)
+            updated += 1
         body, ctype = multipart(
             {"display_title": title, "description": meta.get("description", "")[:1024],
              "custom_llm_provider": "litellm_proxy"},
@@ -168,7 +199,7 @@ def main() -> None:
         )
         try:
             request(f"{base}/v1/skills?beta=true", a.key, body, ctype)
-            created += 1
+            created += 0 if title in have else 1
         except urllib.error.HTTPError as e:
             failed += 1
             print(f"  ! {title}: {e.code} {e.read()[:200]!r}", file=sys.stderr)
@@ -180,7 +211,8 @@ def main() -> None:
             if title not in wanted:
                 delete(f"{base}/v1/skills/{sid}?custom_llm_provider=litellm_proxy", a.key)
                 removed += 1
-    print(f"skills: {len(skills)} found, {created} created, {skipped} already present, {removed} removed, {failed} failed")
+    print(f"skills: {len(skills)} found, {created} created, {updated} updated, {skipped} unchanged, "
+          f"{removed} removed, {failed} failed")
     register_marketplace(base, a.key, skills, prune=a.prune)
     sys.exit(1 if failed else 0)
 
