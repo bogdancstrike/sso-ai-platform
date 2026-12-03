@@ -26,5 +26,11 @@
   "model": "ai-platform/qwen2.5-3b",
   "small_model": "ai-platform/qwen2.5-3b",
   "share": "disabled",
-  "autoupdate": false
+  "autoupdate": false,
+  "permission": {
+    "webfetch": "deny",
+    "websearch": "deny"
+  },
+  "lsp": false,
+  "formatter": false
 }

@@ -54,7 +54,7 @@ services:
 
   # ---------------------------------------------------------------- Model
   ollama:
-    image: ollama/ollama:latest
+    image: ollama/ollama:${OLLAMA_TAG:-0.17.7}
     volumes:
       - ollama:/root/.ollama
     environment:
@@ -76,8 +76,10 @@ services:
       retries: 10
 
   ollama-pull:
-    image: ollama/ollama:latest
-    entrypoint: ["sh", "-c", "ollama pull ${OLLAMA_MODEL:-qwen2.5:3b}"]
+    image: ollama/ollama:${OLLAMA_TAG:-0.17.7}
+    # Pull only when missing: on an air-gapped server the weights are restored beforehand
+    # (docs/AIRGAP.md) and nothing is fetched.
+    entrypoint: ["sh", "-c", "ollama show ${OLLAMA_MODEL:-qwen2.5:3b} >/dev/null 2>&1 && echo 'model present' || ollama pull ${OLLAMA_MODEL:-qwen2.5:3b}"]
     environment:
       OLLAMA_HOST: http://ollama:11434
     depends_on:
@@ -94,6 +96,8 @@ services:
       LITELLM_MASTER_KEY: ${LITELLM_MASTER_KEY:-sk-ai-platform-master-key}
       LITELLM_SALT_KEY: ${LITELLM_SALT_KEY:-sk-ai-platform-salt-change-me}
       STORE_MODEL_IN_DB: "False"
+      # Air-gap: use the model price map bundled in the image instead of fetching it from GitHub
+      LITELLM_LOCAL_MODEL_COST_MAP: "True"
       # Username/password login for the LiteLLM admin UI (next to "Login with SSO")
       UI_USERNAME: ${LITELLM_UI_USERNAME:-admin}
       UI_PASSWORD: ${LITELLM_UI_PASSWORD:-admin}
@@ -142,6 +146,7 @@ services:
     entrypoint: ["python", "/seed/seed_skills.py", "--dir", "/skills", "--url", "http://litellm:4000"]
     environment:
       LITELLM_MASTER_KEY: ${LITELLM_MASTER_KEY:-sk-ai-platform-master-key}
+      ECC_GIT_URL: ${ECC_GIT_URL:-https://github.com/affaan-m/ecc.git}
     volumes:
       - ./scripts/seed_skills.py:/seed/seed_skills.py:ro
       - ./skills/ecc:/skills:ro
@@ -177,6 +182,9 @@ services:
     environment:
       WEBUI_URL: http://localhost:3000
       WEBUI_NAME: AI Platform
+      # Air-gap: no Hugging Face downloads, no update checks
+      OFFLINE_MODE: "true"
+      HF_HUB_OFFLINE: "1"
       WEBUI_SECRET_KEY: ${WEBUI_SECRET_KEY:-ai-platform-webui-secret}
       ENABLE_OLLAMA_API: "false"
       # LiteLLM is the only backend. With auth_type=system_oauth, Open WebUI forwards

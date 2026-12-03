@@ -4,6 +4,6 @@ node_modules/
 .opencode/node_modules/
 opencode/workspace/.opencode/package*.json
 
-# air-gap: Docker image archives are multi-GB (over GitHub 100 MB/file); produced by airgap/download_dependencies.py
-airgap/dependencies/images/
+# air-gap downloads (images, binaries, bundles): produced by airgap/download_dependencies.py, never committed
+airgap/dependencies/
 *.part

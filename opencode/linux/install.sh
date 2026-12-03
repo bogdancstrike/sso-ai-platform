@@ -6,9 +6,11 @@
 #   tui-plugins/ai-platform-login.ts TUI plugin: /login and /logout slash commands
 #   opencode.json                    provider "ai-platform" merged in (existing settings kept, backup made)
 #   tui.json                         TUI plugin registered (existing settings kept, backup made)
-# Air-gapped: if ../../airgap/dependencies/npm/*.tgz exist, @opencode-ai/plugin is installed from them.
+# Air-gapped: plugin runtime packages come from ../../airgap/dependencies/npm (no npm needed);
+#             --with-binaries also installs opencode + ripgrep from ../../airgap/dependencies/opencode;
+#             --airgap = --with-binaries + offline environment (no model catalog / LSP download / self-update).
 #
-# Usage: ./install.sh            (env KEYCLOAK_ISSUER / LITELLM_URL to point at another deployment)
+# Usage: ./install.sh [--with-binaries | --airgap]   (env KEYCLOAK_ISSUER / LITELLM_URL to point at another deployment)
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 CFG_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/opencode"
@@ -56,11 +58,59 @@ PY
 merge_json "$CFG_DIR/opencode.json" "$HERE/opencode.json"
 merge_json "$CFG_DIR/tui.json" "$HERE/tui.json"
 
-# Offline install of the plugin type package (opencode otherwise fetches it from npm in the background).
-NPM_DIR="$HERE/../../airgap/dependencies/npm"
-if compgen -G "$NPM_DIR/opencode-ai-plugin-*.tgz" >/dev/null && command -v npm >/dev/null; then
-  (cd "$CFG_DIR" && npm install --no-audit --no-fund --offline "$NPM_DIR"/opencode-ai-sdk-*.tgz "$NPM_DIR"/opencode-ai-plugin-*.tgz >/dev/null) \
-    && echo "installed  @opencode-ai/plugin from $NPM_DIR (offline)"
+DEPS="$HERE/../../airgap/dependencies"
+MODE="${1:-}"   # "" | --with-binaries | --airgap (= binaries + offline environment)
+
+# Air-gap (optional): opencode + ripgrep from the bundle into ~/.opencode/bin
+if [[ "$MODE" == "--with-binaries" || "$MODE" == "--airgap" ]]; then
+  BIN="$HOME/.opencode/bin"; mkdir -p "$BIN"
+  OC="$DEPS/opencode/opencode-linux-x64.tar.gz"
+  grep -q avx2 /proc/cpuinfo 2>/dev/null || OC="$DEPS/opencode/opencode-linux-x64-baseline.tar.gz"
+  tar -xzf "$OC" -C "$BIN" && chmod +x "$BIN/opencode"
+  RG_TGZ="$(ls "$DEPS"/opencode/ripgrep-*-x86_64-unknown-linux-musl.tar.gz | head -1)"
+  tar -xzf "$RG_TGZ" -C "$BIN" --strip-components=1 --wildcards '*/rg' && chmod +x "$BIN/rg"
+  echo "installed  $BIN/opencode ($("$BIN/opencode" --version 2>/dev/null)) and $BIN/rg"
+fi
+
+# Air-gap: plugin runtime packages (@opencode-ai/plugin + deps) from the bundle into every opencode config dir.
+# opencode skips its npm install only when package-lock.json covers package.json, so all three files are seeded.
+seed_runtime() { # seed_runtime <dir>
+  local dir="$1" tmp
+  tmp="$(mktemp -d)"
+  tar -xzf "$DEPS/npm/opencode-config-node_modules.tar.gz" -C "$tmp"
+  mkdir -p "$dir/node_modules"
+  cp -R "$tmp/node_modules/." "$dir/node_modules/"
+  if python3 - "$dir/package.json" <<'PY'
+import json, os, sys
+p = sys.argv[1]
+deps = json.load(open(p)).get("dependencies", {}) if os.path.exists(p) else {}
+sys.exit(0 if set(deps) <= {"@opencode-ai/plugin"} else 1)
+PY
+  then
+    cp "$tmp/package.json" "$tmp/package-lock.json" "$dir/"
+    echo "installed  plugin runtime packages -> $dir (offline)"
+  else
+    echo "note       $dir/package.json has extra dependencies; node_modules seeded, lock file left untouched"
+  fi
+  rm -rf "$tmp"
+}
+if [[ -f "$DEPS/npm/opencode-config-node_modules.tar.gz" ]]; then
+  seed_runtime "$CFG_DIR"
+  [[ -d "$HOME/.opencode" ]] && seed_runtime "$HOME/.opencode"
+fi
+
+# Air-gap: tell opencode not to try the internet (model catalog, LSP downloads, self-update).
+if [[ "$MODE" == "--airgap" ]]; then
+  ENVF="$CFG_DIR/airgap.env"
+  cat > "$ENVF" <<'ENV'
+export OPENCODE_DISABLE_MODELS_FETCH=1
+export OPENCODE_DISABLE_LSP_DOWNLOAD=1
+export OPENCODE_DISABLE_AUTOUPDATE=1
+ENV
+  if ! grep -q "opencode/airgap.env" "$HOME/.bashrc" 2>/dev/null; then
+    printf '\n# AI Platform: opencode offline settings + binaries\n[ -f "%s" ] && . "%s"\nexport PATH="$HOME/.opencode/bin:$PATH"\n' "$ENVF" "$ENVF" >> "$HOME/.bashrc"
+  fi
+  echo "configured $ENVF (sourced from ~/.bashrc; open a new shell)"
 fi
 
 cat <<EOF

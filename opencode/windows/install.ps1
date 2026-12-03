@@ -6,12 +6,16 @@
     tui-plugins\ai-platform-login.ts  TUI plugin: /login and /logout slash commands
     opencode.json                     provider "ai-platform" merged in (existing settings kept, backup made)
     tui.json                          TUI plugin registered (existing settings kept, backup made)
-  Air-gapped: if ..\..\airgap\dependencies\npm\*.tgz exist, @opencode-ai/plugin is installed from them.
+  Air-gapped: plugin runtime packages come from ..\..\airgap\dependencies\npm (no npm needed);
+              -WithBinaries also installs opencode + ripgrep from ..\..\airgap\dependencies\opencode;
+              -Airgap = -WithBinaries + offline environment (no model catalog / LSP download / self-update).
 
-  Usage:  powershell -ExecutionPolicy Bypass -File .\install.ps1 [-LiteLLMUrl http://host:4000]
+  Usage:  powershell -ExecutionPolicy Bypass -File .\install.ps1 [-LiteLLMUrl http://host:4000] [-WithBinaries] [-Airgap]
 #>
 param(
-  [string]$LiteLLMUrl = $(if ($env:LITELLM_URL) { $env:LITELLM_URL } else { "http://localhost:4000" })
+  [string]$LiteLLMUrl = $(if ($env:LITELLM_URL) { $env:LITELLM_URL } else { "http://localhost:4000" }),
+  [switch]$WithBinaries,
+  [switch]$Airgap
 )
 $ErrorActionPreference = "Stop"
 $Here   = Split-Path -Parent $MyInvocation.MyCommand.Path
@@ -81,15 +85,55 @@ function Merge-JsonFile($target, $source) {
 Merge-JsonFile (Join-Path $CfgDir "opencode.json") (Join-Path $Here "opencode.json")
 Merge-JsonFile (Join-Path $CfgDir "tui.json")      (Join-Path $Here "tui.json")
 
-# Offline install of the plugin type package (opencode otherwise fetches it from npm in the background).
-$NpmDir = Join-Path $Here "..\..\airgap\dependencies\npm"
-$tgz = @(Get-ChildItem -Path $NpmDir -Filter "opencode-ai-*.tgz" -ErrorAction SilentlyContinue)
-if ($tgz.Count -gt 0 -and (Get-Command npm -ErrorAction SilentlyContinue)) {
-  Push-Location $CfgDir
-  try {
-    npm install --no-audit --no-fund --offline ($tgz | ForEach-Object { $_.FullName }) | Out-Null
-    Write-Host "installed  @opencode-ai/plugin from $NpmDir (offline)"
-  } finally { Pop-Location }
+$Deps = Join-Path $Here "..\..\airgap\dependencies"
+if ($Airgap) { $WithBinaries = $true }
+
+# Air-gap (optional): opencode + ripgrep from the bundle into %USERPROFILE%\.opencode\bin
+if ($WithBinaries) {
+  $Bin = Join-Path $env:USERPROFILE ".opencode\bin"
+  New-Item -ItemType Directory -Force -Path $Bin | Out-Null
+  Expand-Archive -Path (Join-Path $Deps "opencode\opencode-windows-x64.zip") -DestinationPath $Bin -Force
+  $rgZip = Get-ChildItem (Join-Path $Deps "opencode") -Filter "ripgrep-*-x86_64-pc-windows-msvc.zip" | Select-Object -First 1
+  $tmp = Join-Path ([System.IO.Path]::GetTempPath()) ("aip-rg-" + [guid]::NewGuid())
+  Expand-Archive -Path $rgZip.FullName -DestinationPath $tmp -Force
+  Get-ChildItem $tmp -Recurse -Filter "rg.exe" | Select-Object -First 1 | Copy-Item -Destination $Bin -Force
+  Remove-Item -Recurse -Force $tmp
+  $userPath = [Environment]::GetEnvironmentVariable("Path", "User")
+  if (($userPath -split ";") -notcontains $Bin) { [Environment]::SetEnvironmentVariable("Path", "$userPath;$Bin", "User") }
+  Write-Host "installed  $Bin\opencode.exe and $Bin\rg.exe (added to your user PATH; open a new terminal)"
+}
+
+# Air-gap: plugin runtime packages (@opencode-ai/plugin + deps) from the bundle into every opencode config dir.
+# opencode skips its npm install only when package-lock.json covers package.json, so all three files are seeded.
+function Seed-Runtime($dir) {
+  $tmp = Join-Path ([System.IO.Path]::GetTempPath()) ("aip-" + [guid]::NewGuid())
+  Expand-Archive -Path $NpmZip -DestinationPath $tmp -Force
+  New-Item -ItemType Directory -Force -Path (Join-Path $dir "node_modules") | Out-Null
+  Copy-Item -Path (Join-Path $tmp "node_modules\*") -Destination (Join-Path $dir "node_modules") -Recurse -Force
+  $pkgPath = Join-Path $dir "package.json"
+  $deps = @()
+  if (Test-Path $pkgPath) { $p = Read-JsonFile $pkgPath; if ($p.Contains("dependencies")) { $deps = @($p["dependencies"].Keys) } }
+  if (@($deps | Where-Object { $_ -ne "@opencode-ai/plugin" }).Count -eq 0) {
+    Copy-Item (Join-Path $tmp "package.json"), (Join-Path $tmp "package-lock.json") -Destination $dir -Force
+    Write-Host "installed  plugin runtime packages -> $dir (offline)"
+  } else {
+    Write-Host "note       $pkgPath has extra dependencies; node_modules seeded, lock file left untouched"
+  }
+  Remove-Item -Recurse -Force $tmp
+}
+$NpmZip = Join-Path $Deps "npm\opencode-config-node_modules.zip"
+if (Test-Path $NpmZip) {
+  Seed-Runtime $CfgDir
+  $dotOpencode = Join-Path $env:USERPROFILE ".opencode"
+  if (Test-Path $dotOpencode) { Seed-Runtime $dotOpencode }
+}
+
+# Air-gap: tell opencode not to try the internet (model catalog, LSP downloads, self-update).
+if ($Airgap) {
+  foreach ($v in "OPENCODE_DISABLE_MODELS_FETCH", "OPENCODE_DISABLE_LSP_DOWNLOAD", "OPENCODE_DISABLE_AUTOUPDATE") {
+    [Environment]::SetEnvironmentVariable($v, "1", "User")
+  }
+  Write-Host "configured OPENCODE_DISABLE_* user environment variables (open a new terminal)"
 }
 
 $issuer = if ($env:KEYCLOAK_ISSUER) { $env:KEYCLOAK_ISSUER } else { "http://localhost:8080/realms/ai-platform" }
