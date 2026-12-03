@@ -1,0 +1,25 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "provider": {
+    "litellm-sso": {
+      "npm": "@ai-sdk/openai-compatible",
+      "name": "LiteLLM (Keycloak SSO)",
+      "options": {
+        "baseURL": "http://localhost:4000/v1",
+        "apiKey": "login-required"
+      },
+      "models": {
+        "qwen2.5-3b": {
+          "name": "Qwen2.5 3B (LiteLLM)",
+          "tool_call": true,
+          "limit": {
+            "context": 32768,
+            "output": 4096
+          }
+        }
+      }
+    }
+  },
+  "model": "litellm-sso/qwen2.5-3b",
+  "small_model": "litellm-sso/qwen2.5-3b"
+}
