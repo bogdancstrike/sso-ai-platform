@@ -50,7 +50,17 @@ def _roles(claims: dict) -> set[str]:
     return roles
 
 
+# Placeholder key configured in opencode.json; the opencode plugin replaces it with a
+# Keycloak token once the user has logged in. Seeing it here means "not logged in".
+LOGIN_REQUIRED_KEY = "login-required"
+
+
 async def user_api_key_auth(request: Request, api_key: str) -> UserAPIKeyAuth | str:
+    if api_key == LOGIN_REQUIRED_KEY:
+        raise HTTPException(
+            status_code=401,
+            detail="Not logged in. Type /login in opencode to sign in with Keycloak.",
+        )
     if not api_key or not _keycloak_issuer(api_key):
         # Not a Keycloak token: let LiteLLM's built-in auth handle it.
         return api_key
