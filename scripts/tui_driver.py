@@ -3,6 +3,7 @@
 
 Usage: tui_driver.py <workdir> <step> [<step> ...]
   step = "type:<text>" | "key:enter" | "key:esc" | "wait:<seconds>" | "expect:<regex>[@timeout]"
+         | "mark:" (remember screen position) | "absent:<regex>" (must not appear since last mark)
 Screen text is ANSI-stripped. Exit code 1 if an expect step times out.
 """
 import os, pty, re, select, signal, struct, sys, time, fcntl, termios

@@ -23,7 +23,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
-KC = "http://localhost:8080/realms/poc/protocol/openid-connect"
+KC = "http://localhost:8080/realms/ai-platform/protocol/openid-connect"
 LITELLM = "http://localhost:4000"
 CLIENT_ID = "opencode"
 REDIRECT = "http://127.0.0.1:19876/callback"
