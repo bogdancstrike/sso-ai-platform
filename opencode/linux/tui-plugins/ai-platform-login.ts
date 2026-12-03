@@ -2,21 +2,21 @@
  * opencode TUI plugin: /login and /logout slash commands for the Keycloak-backed LiteLLM provider.
  *
  *   /login   -> opens the Keycloak login page in the browser (via the server plugin
- *               plugins/keycloak-litellm.ts) and stores the tokens when the login completes.
+ *               plugins/ai-platform-auth.ts) and stores the tokens when the login completes.
  *   /logout  -> revokes the refresh token at Keycloak and deletes the stored credential.
  *
  * On startup, if the user is not logged in, a toast asks them to type /login.
  * Prompts sent while logged out are rejected by LiteLLM with the same hint.
  *
- * Registered in ~/.config/opencode/tui.json:  { "plugin": ["./tui-plugins/keycloak-login.ts"] }
+ * Registered in ~/.config/opencode/tui.json:  { "plugin": ["./tui-plugins/ai-platform-login.ts"] }
  */
 import type { TuiPlugin, TuiPluginApi } from "@opencode-ai/plugin/tui"
 import { readFile } from "node:fs/promises"
 import os from "node:os"
 import path from "node:path"
 
-const PROVIDER = "litellm-sso"
-const ISSUER = (process.env.KEYCLOAK_ISSUER ?? "http://localhost:8080/realms/poc").replace(/\/+$/, "")
+const PROVIDER = "ai-platform"
+const ISSUER = (process.env.KEYCLOAK_ISSUER ?? "http://localhost:8080/realms/ai-platform").replace(/\/+$/, "")
 const CLIENT_ID = process.env.KEYCLOAK_CLIENT_ID ?? "opencode"
 
 const authFile = () =>
@@ -59,7 +59,7 @@ async function login(api: TuiPluginApi) {
   }
   await api.client.instance.dispose()
   const who = username((await storedAuth())?.access)
-  toast({ variant: "success", title: "Logged in", message: `Signed in to LiteLLM via Keycloak${who ? ` as ${who}` : ""}.` })
+  toast({ variant: "success", title: "Logged in", message: `Signed in to AI Platform${who ? ` as ${who}` : ""}.` })
 }
 
 async function logout(api: TuiPluginApi) {
@@ -86,7 +86,7 @@ const tui: TuiPlugin = async (api) => {
     commands: [
       {
         name: "keycloak.login",
-        title: "Login (Keycloak SSO)",
+        title: "Login (AI Platform SSO)",
         slashName: "login",
         category: "Account",
         namespace: "palette",
@@ -97,7 +97,7 @@ const tui: TuiPlugin = async (api) => {
       },
       {
         name: "keycloak.logout",
-        title: "Logout (Keycloak SSO)",
+        title: "Logout (AI Platform SSO)",
         slashName: "logout",
         category: "Account",
         namespace: "palette",
@@ -119,4 +119,4 @@ const tui: TuiPlugin = async (api) => {
   }
 }
 
-export default { id: "keycloak-login", tui }
+export default { id: "ai-platform-login", tui }

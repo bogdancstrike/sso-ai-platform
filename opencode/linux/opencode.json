@@ -1,16 +1,19 @@
 {
   "$schema": "https://opencode.ai/config.json",
+  "enabled_providers": [
+    "ai-platform"
+  ],
   "provider": {
-    "litellm-sso": {
+    "ai-platform": {
       "npm": "@ai-sdk/openai-compatible",
-      "name": "LiteLLM (Keycloak SSO)",
+      "name": "AI Platform",
       "options": {
         "baseURL": "http://localhost:4000/v1",
         "apiKey": "login-required"
       },
       "models": {
         "qwen2.5-3b": {
-          "name": "Qwen2.5 3B (LiteLLM)",
+          "name": "Qwen2.5 3B",
           "tool_call": true,
           "limit": {
             "context": 32768,
@@ -20,6 +23,8 @@
       }
     }
   },
-  "model": "litellm-sso/qwen2.5-3b",
-  "small_model": "litellm-sso/qwen2.5-3b"
+  "model": "ai-platform/qwen2.5-3b",
+  "small_model": "ai-platform/qwen2.5-3b",
+  "share": "disabled",
+  "autoupdate": false
 }

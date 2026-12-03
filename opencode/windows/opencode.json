@@ -1,0 +1,30 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "enabled_providers": [
+    "ai-platform"
+  ],
+  "provider": {
+    "ai-platform": {
+      "npm": "@ai-sdk/openai-compatible",
+      "name": "AI Platform",
+      "options": {
+        "baseURL": "http://localhost:4000/v1",
+        "apiKey": "login-required"
+      },
+      "models": {
+        "qwen2.5-3b": {
+          "name": "Qwen2.5 3B",
+          "tool_call": true,
+          "limit": {
+            "context": 32768,
+            "output": 4096
+          }
+        }
+      }
+    }
+  },
+  "model": "ai-platform/qwen2.5-3b",
+  "small_model": "ai-platform/qwen2.5-3b",
+  "share": "disabled",
+  "autoupdate": false
+}

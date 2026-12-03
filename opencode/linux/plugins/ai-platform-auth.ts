@@ -1,9 +1,10 @@
 /**
- * opencode plugin: "Login with Keycloak" for a LiteLLM gateway.
+ * opencode plugin (server side): AI Platform login via Keycloak SSO for the LiteLLM gateway.
+ * Works unchanged on Linux, macOS and Windows.
  *
- *   TUI:  /login (tui-plugins/keycloak-login.ts) or /connect -> "LiteLLM (Keycloak SSO)"
+ *   TUI:  /login (tui-plugins/ai-platform-login.ts) or /connect -> "AI Platform"
  *         -> browser opens the Keycloak login page
- *   CLI:  opencode auth login -p litellm-sso
+ *   CLI:  opencode auth login -p ai-platform
  *
  * Flow: OAuth 2.0 authorization code + PKCE (public client `opencode`) with a loopback
  * redirect on http://127.0.0.1:19876/callback (the same pattern Claude Code uses).
@@ -13,10 +14,10 @@
  * LiteLLM validates it with litellm/keycloak_auth.py.
  *
  * Configuration (env vars, or plugin options in opencode.json):
- *   KEYCLOAK_ISSUER     default http://localhost:8080/realms/poc     (option: issuer)
+ *   KEYCLOAK_ISSUER     default http://localhost:8080/realms/ai-platform     (option: issuer)
  *   KEYCLOAK_CLIENT_ID  default opencode                             (option: clientId)
  *   KEYCLOAK_CALLBACK_PORT default 19876                             (option: port)
- *   provider id         default litellm-sso                          (option: provider)
+ *   provider id         default ai-platform                          (option: provider)
  */
 import type { Plugin } from "@opencode-ai/plugin"
 
@@ -40,7 +41,7 @@ async function pkce() {
 function openBrowser(url: string) {
   const cmd =
     process.platform === "darwin" ? ["open", url]
-    : process.platform === "win32" ? ["cmd", "/c", "start", "", url]
+    : process.platform === "win32" ? ["rundll32", "url.dll,FileProtocolHandler", url] // `cmd start` would split the URL at "&"
     : ["xdg-open", url]
   try {
     Bun.spawn(cmd, { stdout: "ignore", stderr: "ignore" })
@@ -57,11 +58,11 @@ const page = (title: string, body: string) =>
     { headers: { "content-type": "text/html; charset=utf-8" } },
   )
 
-const KeycloakLiteLLMPlugin: Plugin = async ({ client }, options = {}) => {
-  const issuer = String(options.issuer ?? process.env.KEYCLOAK_ISSUER ?? "http://localhost:8080/realms/poc").replace(/\/+$/, "")
+const AiPlatformAuthPlugin: Plugin = async ({ client }, options = {}) => {
+  const issuer = String(options.issuer ?? process.env.KEYCLOAK_ISSUER ?? "http://localhost:8080/realms/ai-platform").replace(/\/+$/, "")
   const clientId = String(options.clientId ?? process.env.KEYCLOAK_CLIENT_ID ?? "opencode")
   const port = Number(options.port ?? process.env.KEYCLOAK_CALLBACK_PORT ?? 19876)
-  const provider = String(options.provider ?? "litellm-sso")
+  const provider = String(options.provider ?? "ai-platform")
   const redirectUri = `http://127.0.0.1:${port}/callback`
   const tokenUrl = `${issuer}/protocol/openid-connect/token`
 
@@ -146,7 +147,7 @@ const KeycloakLiteLLMPlugin: Plugin = async ({ client }, options = {}) => {
                   return page("Login failed", "state mismatch")
                 }
                 resolveCode(u.searchParams.get("code")!)
-                return page("Logged in to opencode", "You can close this tab and return to the terminal.")
+                return page("Logged in to AI Platform", "You can close this tab and return to the terminal.")
               },
             })
             const timeout = setTimeout(() => rejectCode(new Error("login timed out")), 5 * 60_000)
@@ -168,7 +169,7 @@ const KeycloakLiteLLMPlugin: Plugin = async ({ client }, options = {}) => {
                   })
                   return { type: "success" as const, ...t }
                 } catch (e) {
-                  console.error("[keycloak-litellm]", e)
+                  console.error("[ai-platform-auth]", e)
                   return { type: "failed" as const }
                 } finally {
                   clearTimeout(timeout)
@@ -183,4 +184,4 @@ const KeycloakLiteLLMPlugin: Plugin = async ({ client }, options = {}) => {
   }
 }
 
-export default { id: "keycloak-litellm", server: KeycloakLiteLLMPlugin }
+export default { id: "ai-platform-auth", server: AiPlatformAuthPlugin }

@@ -1,48 +1,65 @@
 #!/usr/bin/env bash
-# Install the Keycloak login plugin + LiteLLM provider into the user's global opencode config.
-#   ~/.config/opencode/plugins/keycloak-litellm.ts   (auto-loaded by opencode)
-#   ~/.config/opencode/opencode.json                 (provider "litellm-sso" merged in, backup kept)
-# Existing providers/settings are preserved; only the keys from opencode/opencode.json are merged.
+# AI Platform - opencode client installer (Linux / macOS)
+#
+# Installs into the global opencode config (~/.config/opencode, or $XDG_CONFIG_HOME/opencode):
+#   plugins/ai-platform-auth.ts      server plugin: Keycloak login (PKCE) + token refresh
+#   tui-plugins/ai-platform-login.ts TUI plugin: /login and /logout slash commands
+#   opencode.json                    provider "ai-platform" merged in (existing settings kept, backup made)
+#   tui.json                         TUI plugin registered (existing settings kept, backup made)
+# Air-gapped: if ../../airgap/dependencies/npm/*.tgz exist, @opencode-ai/plugin is installed from them.
+#
+# Usage: ./install.sh            (env KEYCLOAK_ISSUER / LITELLM_URL to point at another deployment)
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 CFG_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/opencode"
-mkdir -p "$CFG_DIR/plugins"
+STAMP="$(date +%Y%m%d%H%M%S)"
+LITELLM_URL="${LITELLM_URL:-http://localhost:4000}"
+command -v python3 >/dev/null || { echo "python3 is required by this installer" >&2; exit 1; }
 
-mkdir -p "$CFG_DIR/tui-plugins"
-cp "$HERE/plugins/keycloak-litellm.ts" "$CFG_DIR/plugins/keycloak-litellm.ts"
-cp "$HERE/tui-plugins/keycloak-login.ts" "$CFG_DIR/tui-plugins/keycloak-login.ts"
-echo "installed server plugin -> $CFG_DIR/plugins/keycloak-litellm.ts"
-echo "installed TUI plugin    -> $CFG_DIR/tui-plugins/keycloak-login.ts (/login, /logout)"
+mkdir -p "$CFG_DIR/plugins" "$CFG_DIR/tui-plugins"
+cp "$HERE/plugins/ai-platform-auth.ts" "$CFG_DIR/plugins/ai-platform-auth.ts"
+cp "$HERE/tui-plugins/ai-platform-login.ts" "$CFG_DIR/tui-plugins/ai-platform-login.ts"
+echo "installed  $CFG_DIR/plugins/ai-platform-auth.ts"
+echo "installed  $CFG_DIR/tui-plugins/ai-platform-login.ts"
 
-# Register the TUI plugin in tui.json (keeps existing settings).
-TUI="$CFG_DIR/tui.json"
-[[ -f "$TUI" ]] && cp "$TUI" "$TUI.bak.$(date +%Y%m%d%H%M%S)" || echo '{"$schema": "https://opencode.ai/tui.json"}' > "$TUI"
-python3 - "$TUI" <<'PY'
+merge_json() { # merge_json <target> <source> [baseURL]
+  local dst="$1" src="$2"
+  [[ -f "$dst" ]] && cp "$dst" "$dst.bak.$STAMP" || echo '{}' > "$dst"
+  python3 - "$dst" "$src" "$LITELLM_URL" <<'PY'
 import json, sys
-p = sys.argv[1]; c = json.load(open(p))
-spec = "./tui-plugins/keycloak-login.ts"
-c["plugin"] = [x for x in c.get("plugin", []) if x != spec] + [spec]
-json.dump(c, open(p, "w"), indent=2)
-PY
-echo "registered TUI plugin in $TUI"
-
-CFG="$CFG_DIR/opencode.json"
-if [[ -f "$CFG" ]]; then
-  cp "$CFG" "$CFG.bak.$(date +%Y%m%d%H%M%S)"
-else
-  echo '{}' > "$CFG"
-fi
-python3 - "$CFG" "$HERE/opencode.json" <<'PY'
-import json, sys
-dst_path, src_path = sys.argv[1], sys.argv[2]
+dst_path, src_path, litellm = sys.argv[1:4]
 dst, src = json.load(open(dst_path)), json.load(open(src_path))
 def merge(a, b):
     for k, v in b.items():
-        a[k] = merge(a.get(k, {}), v) if isinstance(v, dict) and isinstance(a.get(k), dict) else v
+        if isinstance(v, dict) and isinstance(a.get(k), dict):
+            merge(a[k], v)
+        elif isinstance(v, list) and isinstance(a.get(k), list):
+            a[k] = a[k] + [x for x in v if x not in a[k]]
+        else:
+            a[k] = v
     return a
-json.dump(merge(dst, src), open(dst_path, "w"), indent=2)
+out = merge(dst, src)
+prov = out.get("provider", {}).get("ai-platform")
+if prov:
+    prov["options"]["baseURL"] = litellm.rstrip("/") + "/v1"
+json.dump(out, open(dst_path, "w"), indent=2)
 PY
-echo "merged provider 'litellm-sso' -> $CFG (backup kept next to it)"
-echo
-echo "Next: run 'opencode' and type /login (browser opens Keycloak, log in as admin/admin). /logout to sign out."
-echo "  or: opencode auth login -p litellm-sso"
+  echo "merged     $dst (backup: $(basename "$dst").bak.$STAMP)"
+}
+merge_json "$CFG_DIR/opencode.json" "$HERE/opencode.json"
+merge_json "$CFG_DIR/tui.json" "$HERE/tui.json"
+
+# Offline install of the plugin type package (opencode otherwise fetches it from npm in the background).
+NPM_DIR="$HERE/../../airgap/dependencies/npm"
+if compgen -G "$NPM_DIR/opencode-ai-plugin-*.tgz" >/dev/null && command -v npm >/dev/null; then
+  (cd "$CFG_DIR" && npm install --no-audit --no-fund --offline "$NPM_DIR"/opencode-ai-sdk-*.tgz "$NPM_DIR"/opencode-ai-plugin-*.tgz >/dev/null) \
+    && echo "installed  @opencode-ai/plugin from $NPM_DIR (offline)"
+fi
+
+cat <<EOF
+
+Done. Start opencode and type /login - your browser opens the AI Platform (Keycloak) login page.
+  /logout       sign out (revokes the Keycloak session)
+  CLI login:    opencode auth login -p ai-platform
+Keycloak issuer: ${KEYCLOAK_ISSUER:-http://localhost:8080/realms/ai-platform} (export KEYCLOAK_ISSUER to change)
+EOF
