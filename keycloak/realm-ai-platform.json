@@ -42,6 +42,106 @@
         "litellm-admin",
         "litellm-user"
       ]
+    },
+    {
+      "username": "user1",
+      "enabled": true,
+      "emailVerified": true,
+      "email": "user1@example.com",
+      "firstName": "User",
+      "lastName": "1",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "user1",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "default-roles-ai-platform",
+        "offline_access",
+        "litellm-user"
+      ]
+    },
+    {
+      "username": "user2",
+      "enabled": true,
+      "emailVerified": true,
+      "email": "user2@example.com",
+      "firstName": "User",
+      "lastName": "2",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "user2",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "default-roles-ai-platform",
+        "offline_access",
+        "litellm-user"
+      ]
+    },
+    {
+      "username": "user3",
+      "enabled": true,
+      "emailVerified": true,
+      "email": "user3@example.com",
+      "firstName": "User",
+      "lastName": "3",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "user3",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "default-roles-ai-platform",
+        "offline_access",
+        "litellm-user"
+      ]
+    },
+    {
+      "username": "user4",
+      "enabled": true,
+      "emailVerified": true,
+      "email": "user4@example.com",
+      "firstName": "User",
+      "lastName": "4",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "user4",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "default-roles-ai-platform",
+        "offline_access",
+        "litellm-user"
+      ]
+    },
+    {
+      "username": "user5",
+      "enabled": true,
+      "emailVerified": true,
+      "email": "user5@example.com",
+      "firstName": "User",
+      "lastName": "5",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "user5",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "default-roles-ai-platform",
+        "offline_access",
+        "litellm-user"
+      ]
     }
   ],
   "clients": [
