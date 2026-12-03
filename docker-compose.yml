@@ -58,7 +58,7 @@ services:
       - ollama:/root/.ollama
     environment:
       OLLAMA_KEEP_ALIVE: 24h
-      OLLAMA_CONTEXT_LENGTH: ${OLLAMA_CONTEXT_LENGTH:-16384}
+      OLLAMA_CONTEXT_LENGTH: ${OLLAMA_CONTEXT_LENGTH:-32768}
     # GPU is optional. Without an NVIDIA GPU, start with:
     #   docker compose -f docker-compose.yml -f docker-compose.cpu.yml up -d
     deploy:
@@ -93,6 +93,9 @@ services:
       LITELLM_MASTER_KEY: ${LITELLM_MASTER_KEY:-sk-poc-master-key}
       LITELLM_SALT_KEY: ${LITELLM_SALT_KEY:-sk-poc-salt-key-change-me}
       STORE_MODEL_IN_DB: "False"
+      # Username/password login for the LiteLLM admin UI (next to "Login with SSO")
+      UI_USERNAME: ${LITELLM_UI_USERNAME:-admin}
+      UI_PASSWORD: ${LITELLM_UI_PASSWORD:-admin}
       # --- Keycloak token validation for API calls (custom_auth hook, see litellm/keycloak_auth.py)
       KEYCLOAK_ISSUER: http://localhost:8080/realms/poc
       KEYCLOAK_JWKS_URL: http://keycloak:8080/realms/poc/protocol/openid-connect/certs
@@ -154,6 +157,8 @@ services:
       OPENID_PROVIDER_URL: http://keycloak:8080/realms/poc/.well-known/openid-configuration
       OPENID_REDIRECT_URI: http://localhost:3000/oauth/oidc/callback
       OAUTH_SCOPES: openid email profile
+      # The Keycloak client enforces PKCE (S256)
+      OAUTH_CODE_CHALLENGE_METHOD: S256
       ENABLE_OAUTH_ROLE_MANAGEMENT: "true"
       OAUTH_ROLES_CLAIM: roles
       OAUTH_ALLOWED_ROLES: litellm-user,litellm-admin
