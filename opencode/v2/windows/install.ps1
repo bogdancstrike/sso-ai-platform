@@ -4,7 +4,7 @@
   Installs into the global opencode config (%USERPROFILE%\.config\opencode, or $env:XDG_CONFIG_HOME\opencode):
     plugins\ai-platform\server.ts      Keycloak login (integration "ai-platform", PKCE) + refresh/revoke,
                                        skills sync from LiteLLM, OpenSpec edit guard
-    plugins\ai-platform\tui.ts         /login and /logout slash commands (loaded automatically with server.ts)
+    plugins\ai-platform\tui.tsx        /login and /logout dialogs (loaded automatically with server.ts; uses account.ts)
     plugins\ai-platform\settings.json  Keycloak issuer + LiteLLM URL for the plugin
     ai-platform-rules.md               platform rules, added to "instructions"
     opencode.json                      provider "ai-platform" merged in (existing settings kept, backup made)
@@ -69,7 +69,7 @@ Copy-Item -Recurse (Join-Path (Join-Path $Here "plugins") "ai-platform") $Plugin
 $settings = [ordered]@{ issuer = $KeycloakIssuer.TrimEnd("/"); litellmUrl = $LiteLLMUrl.TrimEnd("/") }
 [System.IO.File]::WriteAllText((Join-Path $PluginDir "settings.json"), ($settings | ConvertTo-Json), $Utf8NoBom)
 Copy-Item (Join-Path $Here "ai-platform-rules.md") (Join-Path $CfgDir "ai-platform-rules.md") -Force
-Write-Host "installed  $PluginDir (server.ts, tui.ts, settings.json)"
+Write-Host "installed  $PluginDir (server.ts, tui.tsx, account.ts, settings.json)"
 
 # 4. opencode.json ----------------------------------------------------------------------------------
 # PSCustomObject -> ordered hashtable (PowerShell 5.1 has no ConvertFrom-Json -AsHashtable)

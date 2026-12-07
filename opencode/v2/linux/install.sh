@@ -4,7 +4,7 @@
 # Installs into the global opencode config (~/.config/opencode, or $XDG_CONFIG_HOME/opencode):
 #   plugins/ai-platform/server.ts      Keycloak login (integration "ai-platform", PKCE) + refresh/revoke,
 #                                      skills sync from LiteLLM, OpenSpec edit guard
-#   plugins/ai-platform/tui.ts         /login and /logout slash commands (loaded automatically with server.ts)
+#   plugins/ai-platform/tui.tsx        /login and /logout dialogs (loaded automatically with server.ts; uses account.ts)
 #   plugins/ai-platform/settings.json  Keycloak issuer + LiteLLM URL for the plugin
 #   ai-platform-rules.md               platform rules, added to "instructions"
 #   opencode.json                      provider "ai-platform" merged in (existing settings kept, backup made)
@@ -61,7 +61,7 @@ path, issuer, litellm = sys.argv[1:4]
 json.dump({"issuer": issuer.rstrip("/"), "litellmUrl": litellm.rstrip("/")}, open(path, "w"), indent=2)
 PY
 cp "$HERE/ai-platform-rules.md" "$CFG_DIR/ai-platform-rules.md"
-echo "installed  $CFG_DIR/plugins/ai-platform (server.ts, tui.ts, settings.json)"
+echo "installed  $CFG_DIR/plugins/ai-platform (server.ts, tui.tsx, account.ts, settings.json)"
 
 # 4. opencode.json ----------------------------------------------------------------------------------
 DST="$CFG_DIR/opencode.json"

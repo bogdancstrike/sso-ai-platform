@@ -3,7 +3,8 @@
 #   1. plugin test with fake opencode contexts (scripts/opencode_v2_plugin_test.ts): login, refresh, revoke, guard
 #   2. configuration as opencode resolves it: reads allowed, edits/shell/external dirs ask, internet off, compaction
 #   3. TUI: logged out -> the model is refused with the /login hint; /login (Keycloak via a headless fake
-#      browser) -> one question is answered; an edit shows "Permission required"; /logout -> session revoked
+#      browser) -> the sign-in dialog shows progress and the identity, one question is answered, an edit shows
+#      "Permission required"; /logout -> confirmation dialog, Sign out -> session revoked
 # Requires: the stack running, opencode 2 installed and opencode/v2/linux/install.sh run (Linux).
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -56,13 +57,16 @@ logout_all
 PATH="$FAKEBIN:$PATH" python3 scripts/tui_driver.py "$WORK" \
   "expect:Type /login to sign in with Keycloak@30" \
   "type:What is 2+2?" "key:enter" "expect:Not logged in\. Type /login in opencode@60" \
-  "type:/login" "wait:1.5" "key:enter" "expect:Logged in@60" \
+  "type:/login" "wait:1.5" "key:enter" "expect:Connect to AI Platform@20" "expect:Sign in with SSO@5" \
+  "key:enter" "expect:Waiting for browser authentication|connected\.@20" "expect:You.re connected\.@60" "expect:Administrator|Developer@10" \
+  "key:enter" "wait:1" \
   "type:What is the capital of France? Answer with one word." "key:enter" "expect:Paris@180" \
   "type:Use the write tool now to create openspec/demo.md containing hello." "key:enter" "expect:Permission required@180" \
   "key:esc" "wait:2"
 [ ! -e "$WORK/openspec/demo.md" ] && pass "edit waited for approval (nothing written)" || fail "file written without approval"
 RT="$(cred_field refresh)"
-PATH="$FAKEBIN:$PATH" python3 scripts/tui_driver.py "$WORK" "type:/logout" "wait:1.5" "key:enter" "expect:Keycloak session revoked@30"
+PATH="$FAKEBIN:$PATH" python3 scripts/tui_driver.py "$WORK" "type:/logout" "wait:1.5" "key:enter" "expect:Disconnect from AI Platform\?@20" \
+  "key:right" "key:enter" "expect:Keycloak session revoked@30" "key:enter"
 [ -n "$RT" ] && [ "$(refresh_status "$RT")" = 400 ] && pass "/logout revoked the Keycloak session" || fail "/logout did not revoke the session"
 [ -z "$(cred_field refresh)" ] && pass "/logout removed the stored credential" || fail "credential still stored"
 echo "all opencode 2 checks passed"

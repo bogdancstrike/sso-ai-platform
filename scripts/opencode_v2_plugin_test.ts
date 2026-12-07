@@ -5,7 +5,7 @@
  *   BUN_BE_BUN=1 opencode scripts/opencode_v2_plugin_test.ts
  *
  * Checks: integration + OAuth method registration, provider stays enabled while logged out, the OpenSpec edit
- * guard, skills sync from LiteLLM, TUI slash commands, and (when Keycloak is up) a full PKCE login through the
+ * guard, skills sync from LiteLLM, the TUI helpers (account.ts), and (when Keycloak is up) a full PKCE login through the
  * headless fake browser, token refresh and revocation.
  */
 import { mkdtempSync, readdirSync, rmSync } from "node:fs"
@@ -94,11 +94,13 @@ await fetch(`http://127.0.0.1:${port}/callback?code=x&state=wrong`).catch(() => 
 check("callback with wrong state is rejected", await bad.callback.then(() => false, () => true))
 
 const kcUp = await fetch("http://localhost:8080/realms/ai-platform/.well-known/openid-configuration", { signal: AbortSignal.timeout(3000) }).then((r) => r.ok, () => false)
+let loginCred: any
 if (kcUp) {
   const a = await m.authorize({})
   // async: the fake browser ends on this process's own callback server, so the event loop must keep running
   const browser = Bun.spawn(["python3", path.join(root, "scripts/headless_browser.py"), a.url], { stderr: "pipe", stdout: "ignore" })
   const cred = await a.callback.catch((e: Error) => e)
+  loginCred = cred?.access ? cred : undefined
   await browser.exited
   check("PKCE login via Keycloak returns an OAuth credential", cred?.type === "oauth" && cred.methodID === "keycloak" && cred.access && cred.refresh, String(cred?.message ?? ""))
   check("credential label is the Keycloak username", m.label(cred) === (process.env.KC_USER ?? "admin"))
@@ -115,18 +117,22 @@ if (kcUp) {
 } else console.log("[SKIP] Keycloak login (Keycloak not reachable)")
 await cleanup?.()
 
-// ---- TUI part -----------------------------------------------------------------------------------
-const tui = (await import(path.join(root, "opencode/v2/linux/plugins/ai-platform/tui.ts"))).default
-let layer: any
-const toasts: any[] = []
-await tui.setup({
-  client: { credential: { list: async () => [], remove: async () => {} }, integration: { oauth: {} } },
-  ui: { toast: { show: (t: any) => toasts.push(t) }, dialog: { clear() {} } },
-  keymap: { layer: (f: () => any) => (layer = f()) },
-})
-const slash = (layer?.commands ?? []).map((c: any) => c.slash?.name).sort()
-check("TUI registers /login and /logout", JSON.stringify(slash) === '["login","logout"]', JSON.stringify(slash))
-check("TUI warns when not logged in", toasts.some((t) => /Type \/login/.test(t.message)))
+// ---- TUI helpers (account.ts; the dialogs in tui.tsx are checked in the real TUI by e2e_opencode_v2.sh) ----
+const acc = await import(path.join(root, "opencode/v2/linux/plugins/ai-platform/account.ts"))
+const fakeClient = { credential: { list: async () => [
+  { id: "1", integrationID: "other", label: "x", active: true },
+  { id: "2", integrationID: "ai-platform", label: "admin", active: true, value: loginCred ? { type: "oauth", access: loginCred.access, refresh: loginCred.refresh } : undefined },
+] } }
+const own = await acc.credentials(fakeClient)
+check("TUI lists only AI Platform credentials", own.length === 1 && own[0].id === "2")
+if (loginCred) {
+  const who = acc.identity(own[0])
+  const user = process.env.KC_USER ?? "admin"
+  check("TUI identity from the access token (username, role, workspace)",
+    who.username === user && who.workspace === "ai-platform" && who.access === (user === "admin" ? "Administrator" : "Developer"), JSON.stringify(who))
+}
+check("TUI shortens long login URLs to one row", acc.shorten("x".repeat(200), 52).length === 52 && acc.shorten("short", 52) === "short")
+check("TUI gateway status: LiteLLM is online", await acc.gatewayOnline())
 
 rmSync(cache, { recursive: true, force: true })
 console.log(failed ? `\n${failed} check(s) failed` : "\nall checks passed")

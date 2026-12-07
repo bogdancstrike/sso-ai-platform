@@ -2,7 +2,7 @@
 """Drive the opencode TUI in a pseudo-terminal (no tmux needed) for automated tests.
 
 Usage: tui_driver.py <workdir> <step> [<step> ...]
-  step = "type:<text>" | "key:enter" | "key:esc" | "wait:<seconds>" | "expect:<regex>[@timeout]"
+  step = "type:<text>" | "key:enter|esc|tab|left|right|up|down" | "wait:<seconds>" | "expect:<regex>[@timeout]"
          | "mark:" (remember screen position) | "absent:<regex>" (must not appear since last mark)
 Screen text is ANSI-stripped. Exit code 1 if an expect step times out.
 """
@@ -36,6 +36,10 @@ def pump(t):
 def text():
     return re.sub(r"[ \t]+", " ", ANSI.sub(b"", buf).decode("utf-8", "ignore"))
 
+def seen(pat):
+    # The TUI redraws only changed cells, so after stripping escape codes a phrase can lose its spaces
+    # ("See you" -> "Seeyou"); also match with all whitespace removed.
+    return bool(re.search(pat, text()) or re.search(pat.replace(" ", ""), re.sub(r"\s+", "", text())))
 pump(6)
 rc = 0
 for s in steps:
@@ -44,7 +48,8 @@ for s in steps:
         for ch in arg:
             os.write(fd, ch.encode()); pump(0.05)
     elif kind == "key":
-        os.write(fd, {"enter": b"\r", "esc": b"\x1b", "tab": b"\t"}[arg]); pump(0.3)
+        os.write(fd, {"enter": b"\r", "esc": b"\x1b", "tab": b"\t", "left": b"\x1b[D", "right": b"\x1b[C",
+                      "up": b"\x1b[A", "down": b"\x1b[B"}[arg]); pump(0.3)
     elif kind == "wait":
         pump(float(arg))
     elif kind == "mark":
@@ -60,9 +65,9 @@ for s in steps:
         pat, _, to = arg.partition("@")
         start = len(text())
         deadline = time.time() + float(to or 30)
-        while time.time() < deadline and not re.search(pat, text()):
+        while time.time() < deadline and not seen(pat):
             pump(0.5)
-        ok = bool(re.search(pat, text()))
+        ok = seen(pat)
         print(f"[{'PASS' if ok else 'FAIL'}] expect /{pat}/")
         if not ok:
             rc = 1
