@@ -67,7 +67,7 @@ To install opencode 2 online, use the official installer (`curl -fsSL https://op
 | `--with-binaries` | Also extracts `airgap/dependencies/opencode-v2/opencode-linux-x64.tgz` (or `-baseline.tgz` when the CPU has no AVX2) to `~/.opencode/bin/opencode` |
 | `--airgap` | Does everything `--with-binaries` does, and also writes `~/.config/opencode/airgap.env` (`OPENCODE_DISABLE_MODELS_FETCH=1`, `OPENCODE_DISABLE_FREE_MODELS=1`, `OPENCODE_DISABLE_AUTOUPDATE=1`). `~/.bashrc` sources that file and gets `export PATH="$HOME/.opencode/bin:$PATH"` |
 
-Environment: `LITELLM_URL` (default `http://localhost:4000`) and `KEYCLOAK_ISSUER` (default `http://localhost:8080/realms/ai-platform`). `XDG_CONFIG_HOME`, `XDG_CACHE_HOME` and `XDG_DATA_HOME` are honoured.
+Environment: `LITELLM_URL` (default: the `baseURL` in the shipped `opencode.json` without `/v1`, i.e. `http://litellm.local.ro`; use `LITELLM_URL=http://localhost:4000` for the local stack) and `KEYCLOAK_ISSUER` (default `http://localhost:8080/realms/ai-platform`). `XDG_CONFIG_HOME`, `XDG_CACHE_HOME` and `XDG_DATA_HOME` are honoured.
 
 ### Windows
 
@@ -80,7 +80,7 @@ powershell -ExecutionPolicy Bypass -File .\opencode\v2\windows\install.ps1 -Airg
 
 | Parameter | Effect |
 |---|---|
-| `-LiteLLMUrl <url>` | Provider `baseURL` = `<url>/v1`, also the skills source (default: `$env:LITELLM_URL`, else `http://localhost:4000`) |
+| `-LiteLLMUrl <url>` | Provider `baseURL` = `<url>/v1`, also the skills source (default: `$env:LITELLM_URL`, else the `baseURL` in the shipped `opencode.json`, i.e. `http://litellm.local.ro`) |
 | `-KeycloakIssuer <url>` | Realm URL written to `settings.json` (default: `$env:KEYCLOAK_ISSUER`, else `http://localhost:8080/realms/ai-platform`) |
 | `-WithBinaries` | Extracts `airgap\dependencies\opencode-v2\opencode-windows-x64.tgz` to `%USERPROFILE%\.opencode\bin` and adds it to the user `PATH` |
 | `-Airgap` | Does everything `-WithBinaries` does, and also sets the user environment variables `OPENCODE_DISABLE_MODELS_FETCH`, `OPENCODE_DISABLE_FREE_MODELS` and `OPENCODE_DISABLE_AUTOUPDATE` to `1` |
@@ -268,7 +268,7 @@ The file is identical in `opencode/v2/linux/opencode.json` and `opencode/v2/wind
 | `$schema` | `https://opencode.ai/config.json` | Editor validation only |
 | `providers.ai-platform.name` | `AI Platform` | Label in `/models` and in the login dialogs |
 | `providers.ai-platform.package` | `@opencode/ai/providers/openai-compatible` | LiteLLM speaks the OpenAI API. The provider package is **bundled in opencode 2**, so nothing is downloaded |
-| `providers.ai-platform.settings.baseURL` | `http://localhost:4000/v1` | Rewritten by the installer from `LITELLM_URL` |
+| `providers.ai-platform.settings.baseURL` | `http://litellm.local.ro/v1` | The LiteLLM address. The installers use it as their default (`LITELLM_URL` / `-LiteLLMUrl` override it) and also write it, without `/v1`, to the plugin's `settings.json` for the skills sync and the gateway health check |
 | `providers.ai-platform.settings.apiKey` | `sk-opencode-change-me` | A placeholder that is never accepted: while signed out the plugin answers locally with the sign-in notice (anything that is not a Keycloak JWT counts as signed out). After login, opencode sends the user's Keycloak access token instead |
 | `providers.ai-platform.models.<id>` | `auto` (Auto, complexity router), `qwen-122b` (Qwen3.5 122B A10B), `qwen-27b` (Qwen 3.8 27B) | The model IDs must match LiteLLM's `model_name` entries. `auto` is a LiteLLM router model that picks a backend per request |
 | `...limit.context` / `...limit.output` | 262144 / 32768 | opencode plans compaction from these numbers. They must not be larger than what the server accepts (`max_input_tokens` in LiteLLM, the context length of the inference server) |
@@ -429,7 +429,7 @@ Two session hooks on the `ai-platform` provider replace opencode's failed run an
 
 | Variable | Default | Read by | Purpose |
 |---|---|---|---|
-| `LITELLM_URL` | `http://localhost:4000` | installers | Provider `baseURL` and skills source, written to `opencode.json` / `settings.json` |
+| `LITELLM_URL` | `http://litellm.local.ro` (from `opencode.json`) | installers | Provider `baseURL` and skills source, written to `opencode.json` / `settings.json` |
 | `KEYCLOAK_ISSUER` | `http://localhost:8080/realms/ai-platform` | installers (written to `settings.json`), plugin (overrides `settings.json`) | Realm URL |
 | `KEYCLOAK_CLIENT_ID` | `opencode` | plugin | Keycloak client |
 | `KEYCLOAK_CALLBACK_PORT` | `19876` | plugin | Loopback port. The redirect URI must be registered in Keycloak |

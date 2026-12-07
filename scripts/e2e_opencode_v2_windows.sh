@@ -13,7 +13,7 @@ T="$(mktemp -d)"; FAKEBIN="$(mktemp -d)"
 trap 'rm -rf "$T" "$FAKEBIN"' EXIT
 printf '#!/bin/sh\nexec python3 %s "$@" >/dev/null 2>&1\n' "$PWD/scripts/headless_browser.py" > "$FAKEBIN/xdg-open"
 chmod +x "$FAKEBIN/xdg-open"
-export USERPROFILE="$T" XDG_CONFIG_HOME="$T/.config" XDG_CACHE_HOME="$T/.cache" XDG_DATA_HOME="$T/.local/share" XDG_STATE_HOME="$T/.local/state"
+export LITELLM_URL="${LITELLM_URL:-http://localhost:4000}" USERPROFILE="$T" XDG_CONFIG_HOME="$T/.config" XDG_CACHE_HOME="$T/.cache" XDG_DATA_HOME="$T/.local/share" XDG_STATE_HOME="$T/.local/state"
 CFG="$T/.config/opencode"; mkdir -p "$CFG/plugins" "$T/work"
 fail() { echo "[FAIL] $*"; exit 1; }
 pass() { echo "[PASS] $*"; }

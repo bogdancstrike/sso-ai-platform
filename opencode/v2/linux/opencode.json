@@ -5,7 +5,7 @@
       "name": "AI Platform",
       "package": "@opencode/ai/providers/openai-compatible",
       "settings": {
-        "baseURL": "http://localhost:4000/v1",
+        "baseURL": "http://litellm.local.ro/v1",
         "apiKey": "sk-opencode-change-me"
       },
       "models": {

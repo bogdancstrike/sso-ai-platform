@@ -15,17 +15,18 @@
 #   --airgap          --with-binaries + offline environment (no model catalog / free models / self-update)
 #
 # Usage: ./install.sh [--with-binaries | --airgap]
-#        env LITELLM_URL (default http://localhost:4000), KEYCLOAK_ISSUER (default http://localhost:8080/realms/ai-platform)
+#        env LITELLM_URL (default: the baseURL in opencode.json next to this script, without /v1), KEYCLOAK_ISSUER (default http://localhost:8080/realms/ai-platform)
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 CFG_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/opencode"
 CACHE_DIR="${XDG_CACHE_HOME:-$HOME/.cache}/opencode"
 STAMP="$(date +%Y%m%d%H%M%S)"
-LITELLM_URL="${LITELLM_URL:-http://localhost:4000}"
+command -v python3 >/dev/null || { echo "python3 is required by this installer" >&2; exit 1; }
+SHIPPED_URL="$(python3 -c 'import json,re,sys; print(re.sub(r"/v1/?$", "", json.load(open(sys.argv[1]))["providers"]["ai-platform"]["settings"]["baseURL"].rstrip("/")))' "$HERE/opencode.json")"
+LITELLM_URL="${LITELLM_URL:-$SHIPPED_URL}"
 KEYCLOAK_ISSUER="${KEYCLOAK_ISSUER:-http://localhost:8080/realms/ai-platform}"
 DEPS="$HERE/../../../airgap/dependencies"
 MODE="${1:-}"   # "" | --with-binaries | --airgap
-command -v python3 >/dev/null || { echo "python3 is required by this installer" >&2; exit 1; }
 
 # 1. opencode binary (air-gap bundle) -------------------------------------------------------------
 if [[ "$MODE" == "--with-binaries" || "$MODE" == "--airgap" ]]; then

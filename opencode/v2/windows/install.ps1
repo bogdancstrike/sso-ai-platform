@@ -17,13 +17,16 @@
   Usage:  powershell -ExecutionPolicy Bypass -File .\install.ps1 [-LiteLLMUrl http://host:4000] [-KeycloakIssuer http://host:8080/realms/ai-platform] [-WithBinaries] [-Airgap]
 #>
 param(
-  [string]$LiteLLMUrl = $(if ($env:LITELLM_URL) { $env:LITELLM_URL } else { "http://localhost:4000" }),
+  [string]$LiteLLMUrl = $env:LITELLM_URL,   # default: the baseURL in opencode.json next to this script, without /v1
   [string]$KeycloakIssuer = $(if ($env:KEYCLOAK_ISSUER) { $env:KEYCLOAK_ISSUER } else { "http://localhost:8080/realms/ai-platform" }),
   [switch]$WithBinaries,
   [switch]$Airgap
 )
 $ErrorActionPreference = "Stop"
 $Here      = Split-Path -Parent $MyInvocation.MyCommand.Path
+if (-not $LiteLLMUrl) {
+  $LiteLLMUrl = ((Get-Content -Raw (Join-Path $Here "opencode.json") | ConvertFrom-Json).providers."ai-platform".settings.baseURL.TrimEnd("/")) -replace "/v1$", ""
+}
 $UserHome  = if ($env:USERPROFILE) { $env:USERPROFILE } else { $HOME }
 $CfgBase   = if ($env:XDG_CONFIG_HOME) { $env:XDG_CONFIG_HOME } else { Join-Path $UserHome ".config" }
 $CacheBase = if ($env:XDG_CACHE_HOME) { $env:XDG_CACHE_HOME } else { Join-Path $UserHome ".cache" }
