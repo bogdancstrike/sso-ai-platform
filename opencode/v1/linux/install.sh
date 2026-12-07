@@ -6,8 +6,8 @@
 #   tui-plugins/ai-platform-login.ts TUI plugin: /login and /logout slash commands
 #   opencode.json                    provider "ai-platform" merged in (existing settings kept, backup made)
 #   tui.json                         TUI plugin registered (existing settings kept, backup made)
-# Air-gapped: plugin runtime packages come from ../../airgap/dependencies/npm (no npm needed);
-#             --with-binaries also installs opencode from ../../airgap/dependencies/opencode;
+# Air-gapped: plugin runtime packages come from ../../../airgap/dependencies/npm (no npm needed);
+#             --with-binaries also installs opencode from ../../../airgap/dependencies/opencode;
 #             --airgap = --with-binaries + offline environment (no model catalog / LSP download / self-update).
 #
 # Usage: ./install.sh [--with-binaries | --airgap]   (env KEYCLOAK_ISSUER / LITELLM_URL to point at another deployment)
@@ -67,7 +67,7 @@ PY
 merge_json "$CFG_DIR/opencode.json" "$HERE/opencode.json"
 merge_json "$CFG_DIR/tui.json" "$HERE/tui.json"
 
-DEPS="$HERE/../../airgap/dependencies"
+DEPS="$HERE/../../../airgap/dependencies"
 MODE="${1:-}"   # "" | --with-binaries | --airgap (= binaries + offline environment)
 
 # Air-gap (optional): opencode from the bundle into ~/.opencode/bin

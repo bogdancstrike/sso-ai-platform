@@ -1,0 +1,92 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "providers": {
+    "ai-platform": {
+      "name": "AI Platform",
+      "package": "@opencode/ai/providers/openai-compatible",
+      "settings": {
+        "baseURL": "http://localhost:4000/v1",
+        "apiKey": "login-required"
+      },
+      "models": {
+        "qwen3.5-9b": {
+          "name": "Qwen3.5 9B",
+          "capabilities": {
+            "tools": true,
+            "input": [
+              "text",
+              "image"
+            ],
+            "output": [
+              "text"
+            ],
+            "reasoning": {
+              "supported": true
+            }
+          },
+          "limit": {
+            "context": 65536,
+            "output": 8192
+          }
+        }
+      }
+    }
+  },
+  "model": "ai-platform/qwen3.5-9b",
+  "agents": {
+    "title": {
+      "model": "ai-platform/qwen3.5-9b"
+    }
+  },
+  "policies": [
+    {
+      "action": "provider.use",
+      "resource": "*",
+      "effect": "deny"
+    },
+    {
+      "action": "provider.use",
+      "resource": "ai-platform",
+      "effect": "allow"
+    },
+    {
+      "action": "websearch.use",
+      "resource": "*",
+      "effect": "deny"
+    }
+  ],
+  "permissions": [
+    {
+      "action": "webfetch",
+      "resource": "*",
+      "effect": "deny"
+    },
+    {
+      "action": "websearch",
+      "resource": "*",
+      "effect": "deny"
+    }
+  ],
+  "share": "disabled",
+  "update": "disable",
+  "lsp": false,
+  "formatter": false,
+  "commands": {
+    "spec": {
+      "description": "Spec-driven development (OpenSpec): proposal -> specs -> tasks -> implement",
+      "template": "Load the `openspec` skill with the skill tool and follow its workflow strictly (context -> change proposal, spec deltas and tasks under openspec/ -> ask me to approve -> implement -> archive) for:\n\n$ARGUMENTS\n\nIf no request is given above, show the active changes in openspec/changes/ and the specs in openspec/specs/, then ask what to specify next."
+    },
+    "specs": {
+      "description": "Spec-driven development (OpenSpec): proposal -> specs -> tasks -> implement",
+      "template": "Load the `openspec` skill with the skill tool and follow its workflow strictly (context -> change proposal, spec deltas and tasks under openspec/ -> ask me to approve -> implement -> archive) for:\n\n$ARGUMENTS\n\nIf no request is given above, show the active changes in openspec/changes/ and the specs in openspec/specs/, then ask what to specify next."
+    },
+    "openspec": {
+      "description": "Spec-driven development (OpenSpec): proposal -> specs -> tasks -> implement",
+      "template": "Load the `openspec` skill with the skill tool and follow its workflow strictly (context -> change proposal, spec deltas and tasks under openspec/ -> ask me to approve -> implement -> archive) for:\n\n$ARGUMENTS\n\nIf no request is given above, show the active changes in openspec/changes/ and the specs in openspec/specs/, then ask what to specify next."
+    },
+    "openspecs": {
+      "description": "Spec-driven development (OpenSpec): proposal -> specs -> tasks -> implement",
+      "template": "Load the `openspec` skill with the skill tool and follow its workflow strictly (context -> change proposal, spec deltas and tasks under openspec/ -> ask me to approve -> implement -> archive) for:\n\n$ARGUMENTS\n\nIf no request is given above, show the active changes in openspec/changes/ and the specs in openspec/specs/, then ask what to specify next."
+    }
+  }
+}

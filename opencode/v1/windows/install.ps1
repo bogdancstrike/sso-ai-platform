@@ -6,8 +6,8 @@
     tui-plugins\ai-platform-login.ts  TUI plugin: /login and /logout slash commands
     opencode.json                     provider "ai-platform" merged in (existing settings kept, backup made)
     tui.json                          TUI plugin registered (existing settings kept, backup made)
-  Air-gapped: plugin runtime packages come from ..\..\airgap\dependencies\npm (no npm needed);
-              -WithBinaries also installs opencode from ..\..\airgap\dependencies\opencode;
+  Air-gapped: plugin runtime packages come from ..\..\..\airgap\dependencies\npm (no npm needed);
+              -WithBinaries also installs opencode from ..\..\..\airgap\dependencies\opencode;
               -Airgap = -WithBinaries + offline environment (no model catalog / LSP download / self-update).
 
   Usage:  powershell -ExecutionPolicy Bypass -File .\install.ps1 [-LiteLLMUrl http://host:4000] [-WithBinaries] [-Airgap]
@@ -96,7 +96,7 @@ function Merge-JsonFile($target, $source) {
 Merge-JsonFile (Join-Path $CfgDir "opencode.json") (Join-Path $Here "opencode.json")
 Merge-JsonFile (Join-Path $CfgDir "tui.json")      (Join-Path $Here "tui.json")
 
-$Deps = Join-Path $Here "..\..\airgap\dependencies"
+$Deps = Join-Path $Here "..\..\..\airgap\dependencies"
 if ($Airgap) { $WithBinaries = $true }
 
 # Air-gap (optional): opencode from the bundle into %USERPROFILE%\.opencode\bin
