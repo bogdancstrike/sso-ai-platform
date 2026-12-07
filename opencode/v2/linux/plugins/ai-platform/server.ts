@@ -43,12 +43,67 @@ type Context = {
   integration: { transform(cb: (editor: any) => void): Promise<Registration> }
   provider: { transform(cb: (editor: any) => void): Promise<Registration> }
   skill: { reload(): Promise<void> }
+  session: {
+    hook(
+      name: "http.request" | "http.response",
+      cb: (event: { kind: string; request: Request; response?: Response }) => void | Promise<void>,
+      options?: { providerID?: string },
+    ): Promise<Registration>
+  }
   tool: {
     hook(
       name: "execute.before",
       cb: (event: { tool: string; sessionID: string; input: any }) => void | Promise<void>,
     ): Promise<Registration>
   }
+}
+
+// ---- sign-in notices -----------------------------------------------------------------------------
+const NOTICE = {
+  signedOut: "**Not signed in to AI Platform** · Run `/login` to sign in with your organization's SSO.",
+  expired: "**Your AI Platform session has expired** · Run `/login` to sign in again.",
+  noAccess: "**No access to AI Platform models** · Your account lacks the `litellm-user` role. Ask an administrator, then run `/login` again.",
+  rejected: (detail: string) => `**AI Platform rejected the sign-in**${detail ? ` (${detail})` : ""} · Run \`/login\` to sign in again.`,
+}
+const TITLE = "Sign-in required"
+
+function bearer(req: Request) {
+  return (req.headers.get("authorization") ?? "").replace(/^Bearer\s+/i, "")
+}
+/** Keycloak access tokens are JWTs; the placeholder API key sent while logged out is not. */
+function isJwt(token: string) {
+  return /^[\w-]+\.[\w-]+\.[\w-]+$/.test(token)
+}
+function errorMessage(body: string) {
+  try {
+    const j = JSON.parse(body)
+    return String(j?.error?.message ?? j?.detail ?? j?.message ?? "").slice(0, 160)
+  } catch {
+    return body.slice(0, 160)
+  }
+}
+/** An OpenAI-compatible chat completion carrying `text`, streamed or not, like the request asked. */
+export async function noticeResponse(req: Request, text: string, kind = "primary"): Promise<Response> {
+  const body = await req.clone().json().catch(() => ({}) as any)
+  const created = Math.floor(Date.now() / 1000)
+  const base = { id: `ai-platform-notice-${created}`, created, model: String(body?.model ?? "ai-platform") }
+  const content = kind === "title" ? TITLE : text
+  if (!body?.stream) {
+    return Response.json({
+      ...base,
+      object: "chat.completion",
+      choices: [{ index: 0, message: { role: "assistant", content }, finish_reason: "stop" }],
+      usage: { prompt_tokens: 0, completion_tokens: 0, total_tokens: 0 },
+    })
+  }
+  const chunk = (o: object) => `data: ${JSON.stringify({ ...base, object: "chat.completion.chunk", ...o })}\n\n`
+  return new Response(
+    chunk({ choices: [{ index: 0, delta: { role: "assistant", content }, finish_reason: null }] }) +
+      chunk({ choices: [{ index: 0, delta: {}, finish_reason: "stop" }] }) +
+      chunk({ choices: [], usage: { prompt_tokens: 0, completion_tokens: 0, total_tokens: 0 } }) +
+      "data: [DONE]\n\n",
+    { headers: { "content-type": "text/event-stream" } },
+  )
 }
 
 import { createHash } from "node:crypto"
@@ -359,6 +414,29 @@ export default {
         )
       })
     }
+
+    // Sign-in notices in the conversation instead of a failed run ("Session failed" popup), like Claude Code's
+    // "Not signed in · Run /login": a request without a Keycloak token is answered locally (LiteLLM is not
+    // called), and LiteLLM's 401/403 answers (expired or revoked session, missing role) become a short reply.
+    await ctx.session.hook(
+      "http.request",
+      async (event) => {
+        if (isJwt(bearer(event.request))) return
+        event.response = await noticeResponse(event.request, NOTICE.signedOut, event.kind)
+      },
+      { providerID: INTEGRATION },
+    )
+    await ctx.session.hook(
+      "http.response",
+      async (event) => {
+        const res = event.response
+        if (!res || (res.status !== 401 && res.status !== 403)) return
+        const detail = await res.clone().text().then(errorMessage, () => "")
+        const notice = res.status === 403 ? NOTICE.noAccess : /expired/i.test(detail) ? NOTICE.expired : NOTICE.rejected(detail)
+        event.response = await noticeResponse(event.request, notice, event.kind)
+      },
+      { providerID: INTEGRATION },
+    )
 
     // Skills come from LiteLLM (single source of truth). Sync in the background so startup is not delayed,
     // then reload opencode's skill list if anything changed.

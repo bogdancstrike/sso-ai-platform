@@ -25,7 +25,7 @@ opencode service set disabled true >/dev/null 2>&1   # private servers only, ins
 
 "$PWSH" -NoProfile -File opencode/v2/windows/install.ps1 >/dev/null
 "$PWSH" -NoProfile -File opencode/v2/windows/install.ps1 >/dev/null
-[ -f "$CFG/plugins/ai-platform/server.ts" ] && [ -f "$CFG/plugins/ai-platform/tui.ts" ] && [ -f "$CFG/plugins/ai-platform/settings.json" ] && pass "install.ps1 installed the plugin" || fail "plugin files"
+[ -f "$CFG/plugins/ai-platform/server.ts" ] && [ -f "$CFG/plugins/ai-platform/tui.tsx" ] && [ -f "$CFG/plugins/ai-platform/account.ts" ] && [ -f "$CFG/plugins/ai-platform/settings.json" ] && pass "install.ps1 installed the plugin" || fail "plugin files"
 [ ! -e "$CFG/plugins/ai-platform-auth.ts" ] && pass "opencode 1.x plugin removed" || fail "v1 plugin still there"
 python3 - "$CFG/opencode.json" opencode/v2/windows/opencode.json <<'PY' && pass "opencode.json merged (v1 keys migrated, user settings kept, idempotent)" || fail "opencode.json"
 import json, sys
@@ -39,7 +39,7 @@ PY
 python3 scripts/opencode_v2_config_test.py || fail "resolved opencode configuration (Windows install)"
 
 OUT="$(cd "$T/work" && opencode run "What is 2+2?" 2>&1 || true)"
-grep -q "Not logged in. Type /login in opencode" <<<"$OUT" && pass "logged out: refused with the /login hint" || fail "logged out: $OUT"
+grep -q "Not signed in to AI Platform" <<<"$OUT" && pass "logged out: inline sign-in notice with /login" || fail "logged out: $OUT"
 OUT="$(PATH="$FAKEBIN:$PATH" script -qec "opencode auth login ai-platform --method keycloak" /dev/null 2>&1 || true)"
 grep -aq "Connected to AI Platform" <<<"$OUT" && pass "Keycloak login" || fail "login"
 OUT="$(cd "$T/work" && opencode run "What is the capital of France? Answer with one word." 2>&1)"

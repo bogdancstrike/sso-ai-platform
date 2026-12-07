@@ -69,7 +69,7 @@ def to_html():
             if ch.reverse:
                 fg, bg = bg, fg
             st = f"color:{fg};background:{bg};" + ("font-weight:700;" if ch.bold else "") + \
-                 ("font-style:italic;" if ch.italics else "") + ("text-decoration:underline;" if ch.underscore else "")
+                 ("font-style:italic;" if ch.italics else "")
             if st != style and run:
                 line.append(f'<span style="{style}">{html.escape(run)}</span>'); run = ""
             style = st

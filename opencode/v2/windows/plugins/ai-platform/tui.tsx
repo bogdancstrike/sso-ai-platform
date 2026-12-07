@@ -9,7 +9,8 @@
  *   /logout  -> confirmation dialog; "Sign out" revokes the Keycloak session directly (opencode does not always
  *               call the integration's revoke on credential removal), then removes the stored credential.
  *
- * The prompt footer shows the connection state. On start-up without a login, a toast asks for /login.
+ * The prompt footer shows the connection state ("○ Not signed in · /login"). Prompts sent while signed out get an
+ * inline notice from server.ts instead of a failed run.
  */
 import { createSignal, For, Match, onCleanup, Show, Switch } from "solid-js"
 import { createStore } from "solid-js/store"
@@ -189,7 +190,7 @@ function StatusChip() {
   return (
     <Show when={account() !== null}>
       <text>
-        <Show when={account()} fallback={<span style={{ fg: C.warning }}>○ AI Platform · not signed in</span>}>
+        <Show when={account()} fallback={<span style={{ fg: C.warning }}>○ Not signed in · /login</span>}>
           <span style={{ fg: C.success }}>● </span>
           <span style={{ fg: C.muted }}>{`${account()!.username} · SSO`}</span>
         </Show>
@@ -548,13 +549,5 @@ export default {
     poll.unref?.()
 
     await refreshAccount(ctx)
-    if (account() === undefined) {
-      ctx.ui.toast.show({
-        variant: "warning",
-        title: "Not logged in",
-        message: "Type /login to sign in with Keycloak before asking questions.",
-        duration: 10_000,
-      })
-    }
   },
 }

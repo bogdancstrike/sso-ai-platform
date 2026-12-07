@@ -55,8 +55,8 @@ python3 scripts/opencode_v2_config_test.py
 echo "== 3. TUI: logged out -> refused, /login -> answered, edit asks, /logout -> revoked"
 logout_all
 PATH="$FAKEBIN:$PATH" python3 scripts/tui_driver.py "$WORK" \
-  "expect:Type /login to sign in with Keycloak@30" \
-  "type:What is 2+2?" "key:enter" "expect:Not logged in\. Type /login in opencode@60" \
+  "expect:Not signed in@30" \
+  "type:What is 2+2?" "key:enter" "expect:Not signed in to AI Platform@60" \
   "type:/login" "wait:1.5" "key:enter" "expect:Connect to AI Platform@20" "expect:Sign in with SSO@5" \
   "key:enter" "expect:Waiting for browser authentication|connected\.@20" "expect:You.re connected\.@60" "expect:Administrator|Developer@10" \
   "key:enter" "wait:1" \

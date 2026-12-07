@@ -55,7 +55,9 @@ const ctx = {
   },
   skill: { reload: async () => void skillReloads++ },
   tool: { hook: async (_n: string, cb: any) => ((hook = cb), reg) },
+  session: { hook: async (n: string, cb: any, o: any) => ((httpHooks[n] = { cb, providerID: o?.providerID }), reg) },
 }
+const httpHooks: Record<string, { cb: (e: any) => Promise<void>; providerID?: string }> = {}
 
 const server = (await import(path.join(root, "opencode/v2/linux/plugins/ai-platform/server.ts"))).default
 check("server plugin exports { id, setup }", server.id === "ai-platform" && typeof server.setup === "function")
@@ -66,6 +68,29 @@ check("integration ai-platform registered", integ?.name === "AI Platform")
 const m = integ?.impl
 check("OAuth method keycloak with authorize/refresh/revoke", m?.method?.type === "oauth" && m.method.id === "keycloak" && m.authorize && m.refresh && m.revoke)
 check("provider stays enabled while logged out", providers.get("ai-platform").activation === "enabled")
+
+// ---- sign-in notices (instead of a failed run) ----------------------------------------------------
+const chatReq = (auth: string, stream = true) => new Request("http://localhost:4000/v1/chat/completions", {
+  method: "POST", headers: { authorization: auth, "content-type": "application/json" },
+  body: JSON.stringify({ model: "qwen3.5-9b", stream, messages: [{ role: "user", content: "hi" }] }),
+})
+check("sign-in hooks only for the ai-platform provider", httpHooks["http.request"]?.providerID === "ai-platform" && httpHooks["http.response"]?.providerID === "ai-platform")
+const ev1: any = { kind: "primary", request: chatReq("Bearer login-required") }
+await httpHooks["http.request"].cb(ev1)
+const sse = ev1.response ? await ev1.response.text() : ""
+check("signed out: answered locally with an inline notice (stream)", /Not signed in to AI Platform/.test(sse) && sse.includes('"finish_reason":"stop"') && sse.trim().endsWith("data: [DONE]"))
+const ev2: any = { kind: "title", request: chatReq("Bearer login-required", false) }
+await httpHooks["http.request"].cb(ev2)
+check("signed out: session title request answered too", (await ev2.response?.json())?.choices?.[0]?.message?.content === "Sign-in required")
+const ev3: any = { kind: "primary", request: chatReq("Bearer aaa.bbb.ccc") }
+await httpHooks["http.request"].cb(ev3)
+check("signed in: request passes through to LiteLLM", ev3.response === undefined)
+const ev4: any = { kind: "primary", request: chatReq("Bearer aaa.bbb.ccc"), response: Response.json({ error: { message: "Keycloak token expired, log in again" } }, { status: 401 }) }
+await httpHooks["http.response"].cb(ev4)
+check("LiteLLM 401 (expired) becomes an inline notice", ev4.response.status === 200 && /session has expired/.test(await ev4.response.text()))
+const ev5: any = { kind: "primary", request: chatReq("Bearer aaa.bbb.ccc"), response: new Response("ok") }
+await httpHooks["http.response"].cb(ev5)
+check("successful LiteLLM answers are untouched", (await ev5.response.text()) === "ok")
 
 // ---- OpenSpec edit guard ------------------------------------------------------------------------
 const rejects = async (e: any) => { try { await hook!(e); return false } catch { return true } }
