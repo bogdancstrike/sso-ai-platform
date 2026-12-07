@@ -1,11 +1,12 @@
 #!/usr/bin/env bash
-# Air-gap proof for the opencode client.
+# Air-gap proof for the opencode client (CLIENT=v2, the default, or CLIENT=v1 for opencode 1.x).
 #
 # Creates a Docker network WITHOUT internet access (internal: true), attaches only Keycloak and LiteLLM
 # to it, and in a clean container on that network:
 #   1. proves the container has no internet access
-#   2. installs opencode + plugins + runtime packages from airgap/dependencies (install.sh --airgap)
-#   3. runs the full TUI test (scripts/e2e_opencode_tui.sh): /login via Keycloak, a question, skills, /logout
+#   2. installs opencode + plugin from airgap/dependencies (opencode/<CLIENT>/linux/install.sh --airgap)
+#   3. runs the opencode end-to-end test offline: v2 -> scripts/e2e_opencode_v2.sh (logged out refused, /login via
+#      Keycloak, one answer, /logout revokes); v1 -> scripts/e2e_opencode_tui.sh
 # Requirements: the stack is running; airgap/dependencies populated (airgap/download_dependencies.py).
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -13,6 +14,8 @@ REPO="$PWD"
 NET=ai-platform-offline-test
 IMAGE="ghcr.io/berriai/litellm:${LITELLM_TAG:-v1.108.0}"   # any glibc image with python3 works as the "client machine"
 HOME_DIR="$(mktemp -d)"
+CLIENT="${CLIENT:-v2}"
+case "$CLIENT" in v1) E2E=e2e_opencode_tui.sh ;; v2) E2E=e2e_opencode_v2.sh ;; *) echo "CLIENT must be v1 or v2"; exit 1 ;; esac
 cleanup() {
   docker network disconnect "$NET" ai-platform-keycloak-1 >/dev/null 2>&1 || true
   docker network disconnect "$NET" ai-platform-litellm-1 >/dev/null 2>&1 || true
@@ -27,7 +30,7 @@ docker network create --internal "$NET" >/dev/null
 docker network connect --alias keycloak "$NET" ai-platform-keycloak-1
 docker network connect --alias litellm "$NET" ai-platform-litellm-1
 
-docker run --rm --network "$NET" -e HOME=/home/u -e TERM=xterm-256color \
+docker run --rm --network "$NET" -e HOME=/home/u -e TERM=xterm-256color -e CLIENT="$CLIENT" -e E2E="$E2E" \
   -v "$REPO":/repo:ro -v "$HOME_DIR":/home/u -w /home/u --entrypoint bash "$IMAGE" -c '
 set -e
 # The platform URLs are http://localhost:8080 (Keycloak) and http://localhost:4000 (LiteLLM), exactly as on a
@@ -62,9 +65,9 @@ else
 fi
 echo "--- 2. install from the air-gap bundle:"
 cp -r /repo /tmp/repo
-/tmp/repo/opencode/linux/install.sh --airgap
+/tmp/repo/opencode/$CLIENT/linux/install.sh --airgap
 . /home/u/.config/opencode/airgap.env
 export PATH=/home/u/.opencode/bin:$PATH
-echo "--- 3. opencode TUI end-to-end (offline):"
-/tmp/repo/scripts/e2e_opencode_tui.sh
+echo "--- 3. opencode $CLIENT end-to-end (offline):"
+/tmp/repo/scripts/$E2E
 '

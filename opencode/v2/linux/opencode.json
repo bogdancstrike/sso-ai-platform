@@ -36,6 +36,20 @@
   "agents": {
     "title": {
       "model": "ai-platform/qwen3.5-9b"
+    },
+    "plan": {
+      "permissions": [
+        {
+          "action": "edit",
+          "resource": "*",
+          "effect": "deny"
+        },
+        {
+          "action": "edit",
+          "resource": "*/.opencode/plan/*",
+          "effect": "allow"
+        }
+      ]
     }
   },
   "policies": [
@@ -50,12 +64,97 @@
       "effect": "allow"
     },
     {
+      "action": "integration.connect",
+      "resource": "*",
+      "effect": "deny"
+    },
+    {
+      "action": "integration.connect",
+      "resource": "ai-platform",
+      "effect": "allow"
+    },
+    {
       "action": "websearch.use",
       "resource": "*",
+      "effect": "deny"
+    },
+    {
+      "action": "tool.use",
+      "resource": "webfetch:*",
+      "effect": "deny"
+    },
+    {
+      "action": "tool.use",
+      "resource": "websearch:*",
+      "effect": "deny"
+    },
+    {
+      "action": "tool.use",
+      "resource": "browser:*",
       "effect": "deny"
     }
   ],
   "permissions": [
+    {
+      "action": "*",
+      "resource": "*",
+      "effect": "ask"
+    },
+    {
+      "action": "read",
+      "resource": "*",
+      "effect": "allow"
+    },
+    {
+      "action": "glob",
+      "resource": "*",
+      "effect": "allow"
+    },
+    {
+      "action": "grep",
+      "resource": "*",
+      "effect": "allow"
+    },
+    {
+      "action": "skill",
+      "resource": "*",
+      "effect": "allow"
+    },
+    {
+      "action": "question",
+      "resource": "*",
+      "effect": "allow"
+    },
+    {
+      "action": "read",
+      "resource": "*.env",
+      "effect": "ask"
+    },
+    {
+      "action": "read",
+      "resource": "*.env.*",
+      "effect": "ask"
+    },
+    {
+      "action": "read",
+      "resource": "*.env.example",
+      "effect": "allow"
+    },
+    {
+      "action": "edit",
+      "resource": "*",
+      "effect": "ask"
+    },
+    {
+      "action": "shell",
+      "resource": "*",
+      "effect": "ask"
+    },
+    {
+      "action": "external_directory",
+      "resource": "*",
+      "effect": "ask"
+    },
     {
       "action": "webfetch",
       "resource": "*",
@@ -65,28 +164,24 @@
       "action": "websearch",
       "resource": "*",
       "effect": "deny"
+    },
+    {
+      "action": "browser",
+      "resource": "*",
+      "effect": "deny"
     }
   ],
+  "compaction": {
+    "auto": true,
+    "background": true,
+    "keep": {
+      "tokens": 30000
+    },
+    "buffer": "15%"
+  },
   "share": "disabled",
   "update": "disable",
+  "automations": false,
   "lsp": false,
-  "formatter": false,
-  "commands": {
-    "spec": {
-      "description": "Spec-driven development (OpenSpec): proposal -> specs -> tasks -> implement",
-      "template": "Load the `openspec` skill with the skill tool and follow its workflow strictly (context -> change proposal, spec deltas and tasks under openspec/ -> ask me to approve -> implement -> archive) for:\n\n$ARGUMENTS\n\nIf no request is given above, show the active changes in openspec/changes/ and the specs in openspec/specs/, then ask what to specify next."
-    },
-    "specs": {
-      "description": "Spec-driven development (OpenSpec): proposal -> specs -> tasks -> implement",
-      "template": "Load the `openspec` skill with the skill tool and follow its workflow strictly (context -> change proposal, spec deltas and tasks under openspec/ -> ask me to approve -> implement -> archive) for:\n\n$ARGUMENTS\n\nIf no request is given above, show the active changes in openspec/changes/ and the specs in openspec/specs/, then ask what to specify next."
-    },
-    "openspec": {
-      "description": "Spec-driven development (OpenSpec): proposal -> specs -> tasks -> implement",
-      "template": "Load the `openspec` skill with the skill tool and follow its workflow strictly (context -> change proposal, spec deltas and tasks under openspec/ -> ask me to approve -> implement -> archive) for:\n\n$ARGUMENTS\n\nIf no request is given above, show the active changes in openspec/changes/ and the specs in openspec/specs/, then ask what to specify next."
-    },
-    "openspecs": {
-      "description": "Spec-driven development (OpenSpec): proposal -> specs -> tasks -> implement",
-      "template": "Load the `openspec` skill with the skill tool and follow its workflow strictly (context -> change proposal, spec deltas and tasks under openspec/ -> ask me to approve -> implement -> archive) for:\n\n$ARGUMENTS\n\nIf no request is given above, show the active changes in openspec/changes/ and the specs in openspec/specs/, then ask what to specify next."
-    }
-  }
+  "formatter": false
 }

@@ -81,6 +81,13 @@ if str(dst.get("small_model", "")).startswith("ai-platform/"):
 if isinstance(dst.get("skills"), dict):            # v1 {"paths": [...], "urls": [...]} -> v2 list
     dst["skills"] = list(dst["skills"].get("paths", [])) + list(dst["skills"].get("urls", []))
 dst.get("providers", {}).pop("ai-platform", None)  # the platform owns its provider: replace it wholesale
+for name in ("spec", "specs", "openspec", "openspecs"):  # /spec commands of earlier platform versions
+    for key in ("commands", "command"):
+        if "openspec" in str(dst.get(key, {}).get(name, {}).get("template", "")):
+            dst[key].pop(name)
+for key in ("commands", "command"):
+    if key in dst and not dst[key]:
+        dst.pop(key)
 def merge(a, b):
     for k, v in b.items():
         if isinstance(v, dict) and isinstance(a.get(k), dict):

@@ -42,9 +42,10 @@ rm -rf "$CFG_DIR/plugins/ai-platform" "$CACHE_DIR/ai-platform-skills"
 rm -f "$CFG_DIR/ai-platform-rules.md" "$CFG_DIR/airgap.env"
 
 # 3. opencode.json
-python3 - "$CFG_DIR/opencode.json" <<'PY'
+python3 - "$CFG_DIR/opencode.json" "$(dirname "$0")/opencode.json" <<'PY'
 import json, os, sys
-p = sys.argv[1]
+p, shipped_path = sys.argv[1:3]
+shipped = json.load(open(shipped_path)) if os.path.exists(shipped_path) else {}
 if os.path.exists(p):
     d = json.load(open(p))
     d.get("providers", {}).pop("ai-platform", None)
@@ -52,21 +53,22 @@ if os.path.exists(p):
         d.pop("providers", None)
     d["skills"] = [s for s in d.get("skills", []) if not str(s).rstrip("/").endswith("ai-platform-skills")]
     d["instructions"] = [i for i in d.get("instructions", []) if not str(i).endswith("ai-platform-rules.md")]
-    platform_policies = [
-        {"action": "provider.use", "resource": "*", "effect": "deny"},
-        {"action": "provider.use", "resource": "ai-platform", "effect": "allow"},
-        {"action": "websearch.use", "resource": "*", "effect": "deny"},
-    ]
-    d["policies"] = [x for x in d.get("policies", []) if x not in platform_policies]
-    for k in ("skills", "instructions", "policies"):
+    # list entries the platform added (exactly the ones shipped in opencode.json)
+    for key in ("policies", "permissions"):
+        d[key] = [x for x in d.get(key, []) if x not in shipped.get(key, [])]
+    if d.get("agents", {}).get("plan") == shipped.get("agents", {}).get("plan"):
+        d.get("agents", {}).pop("plan", None)
+    if d.get("compaction") == shipped.get("compaction"):
+        d.pop("compaction", None)
+    for k in ("skills", "instructions", "policies", "permissions"):
         if not d[k]:
             d.pop(k)
     if str(d.get("model", "")).startswith("ai-platform/"):
         d.pop("model")
     if str(d.get("agents", {}).get("title", {}).get("model", "")).startswith("ai-platform/"):
         d["agents"].pop("title")
-        if not d["agents"]:
-            d.pop("agents")
+    if "agents" in d and not d["agents"]:
+        d.pop("agents")
     for name in ("spec", "specs", "openspec", "openspecs"):
         if "openspec" in str(d.get("commands", {}).get(name, {}).get("template", "")):
             d["commands"].pop(name)

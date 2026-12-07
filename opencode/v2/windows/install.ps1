@@ -124,6 +124,14 @@ if ($dst.Contains("skills") -and $dst["skills"] -is [System.Collections.IDiction
   $dst["skills"] = @(@($dst["skills"]["paths"]) + @($dst["skills"]["urls"]) | Where-Object { $_ })
 }
 if ($dst.Contains("providers")) { $dst["providers"].Remove("ai-platform") }   # the platform owns its provider
+foreach ($key in "commands", "command") {   # /spec commands of earlier platform versions
+  if ($dst.Contains($key) -and $dst[$key] -is [System.Collections.IDictionary]) {
+    foreach ($n in "spec", "specs", "openspec", "openspecs") {
+      if ($dst[$key].Contains($n) -and "$($dst[$key][$n]["template"])" -like "*openspec*") { $dst[$key].Remove($n) }
+    }
+    if ($dst[$key].Count -eq 0) { $dst.Remove($key) }
+  }
+}
 $merged = Merge-Hash $dst $src
 $merged["providers"]["ai-platform"]["settings"]["baseURL"] = $LiteLLMUrl.TrimEnd("/") + "/v1"
 $rules = Join-Path $CfgDir "ai-platform-rules.md"

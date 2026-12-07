@@ -27,15 +27,16 @@ opencode service set disabled true >/dev/null 2>&1   # private servers only, ins
 "$PWSH" -NoProfile -File opencode/v2/windows/install.ps1 >/dev/null
 [ -f "$CFG/plugins/ai-platform/server.ts" ] && [ -f "$CFG/plugins/ai-platform/tui.ts" ] && [ -f "$CFG/plugins/ai-platform/settings.json" ] && pass "install.ps1 installed the plugin" || fail "plugin files"
 [ ! -e "$CFG/plugins/ai-platform-auth.ts" ] && pass "opencode 1.x plugin removed" || fail "v1 plugin still there"
-python3 - "$CFG/opencode.json" <<'PY' && pass "opencode.json merged (v1 keys migrated, user settings kept, idempotent)" || fail "opencode.json"
+python3 - "$CFG/opencode.json" opencode/v2/windows/opencode.json <<'PY' && pass "opencode.json merged (v1 keys migrated, user settings kept, idempotent)" || fail "opencode.json"
 import json, sys
-d = json.load(open(sys.argv[1]))
+d, shipped = json.load(open(sys.argv[1])), json.load(open(sys.argv[2]))
 assert "provider" not in d and "enabled_providers" not in d, "v1 keys left"
 assert d["shell"] == "/bin/zsh" and "/opt/team-skills" in d["skills"], "user settings lost"
-assert len(d["policies"]) == 3 and len(d["permissions"]) == 2, "duplicated list entries"
+assert d["policies"] == shipped["policies"] and d["permissions"] == shipped["permissions"], "list entries duplicated or reordered"
+assert "commands" not in d
 assert d["providers"]["ai-platform"]["settings"]["baseURL"] == "http://localhost:4000/v1"
 PY
-[ "$(opencode models)" = "ai-platform/qwen3.5-9b" ] && pass "only ai-platform/qwen3.5-9b is offered" || fail "models: $(opencode models)"
+python3 scripts/opencode_v2_config_test.py || fail "resolved opencode configuration (Windows install)"
 
 OUT="$(cd "$T/work" && opencode run "What is 2+2?" 2>&1 || true)"
 grep -q "Not logged in. Type /login in opencode" <<<"$OUT" && pass "logged out: refused with the /login hint" || fail "logged out: $OUT"
@@ -51,7 +52,8 @@ CODE="$(curl -s -o /dev/null -w '%{http_code}' -d client_id=opencode -d grant_ty
 python3 - "$CFG/opencode.json" <<'PY' && pass "uninstall.ps1 removed the platform settings only" || fail "opencode.json after uninstall"
 import json, sys
 d = json.load(open(sys.argv[1]))
-assert "providers" not in d and "policies" not in d and "commands" not in d and "instructions" not in d
+for k in ("providers", "policies", "permissions", "commands", "instructions", "compaction", "agents"):
+    assert k not in d, k
 assert d["shell"] == "/bin/zsh" and d["skills"] == ["/opt/team-skills"]
 PY
 [ ! -e "$CFG/plugins/ai-platform" ] && pass "plugin removed" || fail "plugin still there"

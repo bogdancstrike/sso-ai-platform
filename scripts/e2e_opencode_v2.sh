@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # End-to-end auth test of the opencode 2 client (opencode/v2) against the running stack:
 #   1. plugin test with fake opencode contexts (scripts/opencode_v2_plugin_test.ts): login, refresh, revoke, guard
-#   2. TUI: logged out -> the model is refused with the /login hint; /login (Keycloak via a headless fake
-#      browser) -> one question is answered; /logout -> Keycloak session revoked, credential removed
+#   2. configuration as opencode resolves it: reads allowed, edits/shell/external dirs ask, internet off, compaction
+#   3. TUI: logged out -> the model is refused with the /login hint; /login (Keycloak via a headless fake
+#      browser) -> one question is answered; an edit shows "Permission required"; /logout -> session revoked
 # Requires: the stack running, opencode 2 installed and opencode/v2/linux/install.sh run (Linux).
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -24,9 +25,16 @@ row = sqlite3.connect(sys.argv[1]).execute("select value from credential where i
 print(json.loads(row[0]).get(sys.argv[2], "") if row else "")
 PY
 }
-refresh_status() { # HTTP status of a refresh_token grant with the given token (400 = revoked)
-  curl -s -o /dev/null -w '%{http_code}' -d client_id=opencode -d grant_type=refresh_token \
-    --data-urlencode "refresh_token=$1" "$KC/protocol/openid-connect/token"
+refresh_status() { # HTTP status of a refresh_token grant with the given token (400 = revoked); no curl needed
+  python3 - "$KC" "$1" <<'PY'
+import sys, urllib.error, urllib.parse, urllib.request
+kc, token = sys.argv[1:3]
+body = urllib.parse.urlencode({"client_id": "opencode", "grant_type": "refresh_token", "refresh_token": token}).encode()
+try:
+    print(urllib.request.urlopen(f"{kc}/protocol/openid-connect/token", body, timeout=15).status)
+except urllib.error.HTTPError as e:
+    print(e.code)
+PY
 }
 logout_all() {
   for id in $(opencode api GET /api/credential | python3 -c 'import json,sys;[print(c["id"]) for c in json.load(sys.stdin)["data"] if c["integrationID"]=="ai-platform"]'); do
@@ -40,13 +48,19 @@ opencode service stop >/dev/null 2>&1 || true
 BUN_BE_BUN=1 opencode scripts/opencode_v2_plugin_test.ts 2>&1 | grep -v '^\[ai-platform\]'
 opencode service start >/dev/null 2>&1
 
-echo "== 2. TUI: logged out -> refused, /login -> answered, /logout -> revoked"
+echo "== 2. configuration as opencode resolves it (permissions, policies, compaction)"
+python3 scripts/opencode_v2_config_test.py
+
+echo "== 3. TUI: logged out -> refused, /login -> answered, edit asks, /logout -> revoked"
 logout_all
 PATH="$FAKEBIN:$PATH" python3 scripts/tui_driver.py "$WORK" \
   "expect:Type /login to sign in with Keycloak@30" \
   "type:What is 2+2?" "key:enter" "expect:Not logged in\. Type /login in opencode@60" \
   "type:/login" "wait:1.5" "key:enter" "expect:Logged in@60" \
-  "type:What is the capital of France? Answer with one word." "key:enter" "expect:Paris@180"
+  "type:What is the capital of France? Answer with one word." "key:enter" "expect:Paris@180" \
+  "type:Use the write tool now to create openspec/demo.md containing hello." "key:enter" "expect:Permission required@180" \
+  "key:esc" "wait:2"
+[ ! -e "$WORK/openspec/demo.md" ] && pass "edit waited for approval (nothing written)" || fail "file written without approval"
 RT="$(cred_field refresh)"
 PATH="$FAKEBIN:$PATH" python3 scripts/tui_driver.py "$WORK" "type:/logout" "wait:1.5" "key:enter" "expect:Keycloak session revoked@30"
 [ -n "$RT" ] && [ "$(refresh_status "$RT")" = 400 ] && pass "/logout revoked the Keycloak session" || fail "/logout did not revoke the session"

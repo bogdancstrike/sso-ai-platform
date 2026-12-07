@@ -12,5 +12,3 @@ re-architect ANY feature, module, endpoint, service, API, app or platform:
 
 Exceptions (no proposal needed): typo / formatting / comment-only edits, a one-line bug fix with an obvious
 cause, and pure questions about the code.
-
-The user can also start this workflow explicitly with /spec, /specs, /openspec or /openspecs.

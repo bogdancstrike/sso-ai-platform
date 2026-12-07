@@ -48,16 +48,29 @@ if (Test-Path $cfg) {
   }
   if ($o.skills) { $o.skills = @($o.skills | Where-Object { $_ -notlike "*ai-platform-skills" }) }
   if ($o.instructions) { $o.instructions = @($o.instructions | Where-Object { $_ -notlike "*ai-platform-rules.md" }) }
-  $platform = @('{"action":"provider.use","resource":"*","effect":"deny"}', '{"action":"provider.use","resource":"ai-platform","effect":"allow"}', '{"action":"websearch.use","resource":"*","effect":"deny"}')
-  if ($o.policies) { $o.policies = @($o.policies | Where-Object { $platform -notcontains ($_ | ConvertTo-Json -Compress) }) }
-  foreach ($k in "skills", "instructions", "policies") {
+  # list entries the platform added (exactly the ones shipped in opencode.json)
+  $shippedPath = Join-Path (Split-Path -Parent $MyInvocation.MyCommand.Path) "opencode.json"
+  $shipped = if (Test-Path $shippedPath) { [System.IO.File]::ReadAllText($shippedPath) | ConvertFrom-Json } else { $null }
+  foreach ($key in "policies", "permissions") {
+    if ($o.$key -and $shipped -and $shipped.$key) {
+      $own = @($shipped.$key | ForEach-Object { $_ | ConvertTo-Json -Compress -Depth 8 })
+      $o.$key = @($o.$key | Where-Object { $own -notcontains ($_ | ConvertTo-Json -Compress -Depth 8) })
+    }
+  }
+  if ($shipped -and $o.agents -and $o.agents.plan -and (($o.agents.plan | ConvertTo-Json -Compress -Depth 8) -eq ($shipped.agents.plan | ConvertTo-Json -Compress -Depth 8))) {
+    $o.agents.PSObject.Properties.Remove("plan")
+  }
+  if ($shipped -and $o.compaction -and (($o.compaction | ConvertTo-Json -Compress -Depth 8) -eq ($shipped.compaction | ConvertTo-Json -Compress -Depth 8))) {
+    $o.PSObject.Properties.Remove("compaction")
+  }
+  foreach ($k in "skills", "instructions", "policies", "permissions") {
     if ($o.PSObject.Properties[$k] -and @($o.$k).Count -eq 0) { $o.PSObject.Properties.Remove($k) }
   }
   if ($o.model -and "$($o.model)".StartsWith("ai-platform/")) { $o.PSObject.Properties.Remove("model") }
   if ($o.agents -and $o.agents.title -and "$($o.agents.title.model)".StartsWith("ai-platform/")) {
     $o.agents.PSObject.Properties.Remove("title")
-    if (@($o.agents.PSObject.Properties).Count -eq 0) { $o.PSObject.Properties.Remove("agents") }
   }
+  if ($o.agents -and @($o.agents.PSObject.Properties).Count -eq 0) { $o.PSObject.Properties.Remove("agents") }
   if ($o.commands) {
     foreach ($n in "spec", "specs", "openspec", "openspecs") {
       if ($o.commands.$n -and "$($o.commands.$n.template)" -like "*openspec*") { $o.commands.PSObject.Properties.Remove($n) }

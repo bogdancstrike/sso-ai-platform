@@ -19,13 +19,20 @@ image | ollama/ollama:0.40.19              | sha256:7e8c7ba387b11b09dcce1eff1118
 image | ghcr.io/berriai/litellm:v1.108.0   | sha256:c560d317136880ea92d62334d4367ab10955b1af189dd3ea24f6551290b1d6c1 | ghcr.io   | images/litellm-v1.108.0.tar.gz
 image | ghcr.io/open-webui/open-webui:main | sha256:ff7f7cbb4545aacec2c22d085b2bc406b299c119bd98747421124a1a6c03795f | ghcr.io   | images/open-webui-0.13.5.tar.gz
 
-# ---------------------------------------------------------------- opencode client binaries
+# ---------------------------------------------------------------- opencode 2 client binaries (opencode/v2, the default client)
+# opencode 2 ships as npm packages; each tarball holds package/bin/opencode(.exe). The plugin runtime and the
+# openai-compatible provider are built into the binary, so opencode 2 needs no npm packages at all.
+binary | opencode-v2-linux-x64          | 2.4.5 | https://registry.npmjs.org/@opencode/cli-linux-x64/-/cli-linux-x64-2.4.5.tgz                   | opencode-v2/opencode-linux-x64.tgz
+binary | opencode-v2-linux-x64-baseline | 2.4.5 | https://registry.npmjs.org/@opencode/cli-linux-x64-baseline/-/cli-linux-x64-baseline-2.4.5.tgz | opencode-v2/opencode-linux-x64-baseline.tgz
+binary | opencode-v2-windows-x64        | 2.4.5 | https://registry.npmjs.org/@opencode/cli-windows-x64/-/cli-windows-x64-2.4.5.tgz               | opencode-v2/opencode-windows-x64.tgz
+
+# ---------------------------------------------------------------- opencode 1.x client binaries (opencode/v1, legacy)
 binary | opencode-linux-x64          | v1.19.6 | https://github.com/sst/opencode/releases/download/v1.19.6/opencode-linux-x64.tar.gz          | opencode/opencode-linux-x64.tar.gz
 binary | opencode-linux-x64-baseline | v1.19.6 | https://github.com/sst/opencode/releases/download/v1.19.6/opencode-linux-x64-baseline.tar.gz | opencode/opencode-linux-x64-baseline.tar.gz
 binary | opencode-windows-x64        | v1.19.6 | https://github.com/sst/opencode/releases/download/v1.19.6/opencode-windows-x64.zip            | opencode/opencode-windows-x64.zip
 
-# ---------------------------------------------------------------- opencode plugin runtime packages
-# opencode installs @opencode-ai/plugin into its config folder at start-up (from npm). Bundled here as the
+# ---------------------------------------------------------------- opencode 1.x plugin runtime packages (opencode/v1 only)
+# opencode 1.x installs @opencode-ai/plugin into its config folder at start-up (from npm). Bundled here as the
 # fully resolved node_modules + package.json + package-lock.json (pure JavaScript: same for Linux and Windows).
 # Transitive: @opencode-ai/sdk 1.19.6, zod 4.1.8, effect 4.0.0-beta.83, @ai-sdk/provider 3.0.8, cross-spawn 7.0.6, ...
 npm | @opencode-ai/plugin | 1.19.6 | https://registry.npmjs.org | npm/opencode-config-node_modules.tar.gz
@@ -43,6 +50,6 @@ model | qwen3.5:9b | Ollama library tag qwen3.5:9b (~6.6 GB Q4_K_M, requires Oll
 # ---------------------------------------------------------------- Already inside this repository (no download)
 # keycloak/realm-ai-platform.json, keycloak/themes/ai-platform  (login theme: no external fonts or CDNs)
 # litellm/config.yaml, litellm/keycloak_auth.py                 (uses only packages inside the LiteLLM image)
-# opencode/linux, opencode/windows                              (plugins use only Node/Bun built-ins)
+# opencode/v1, opencode/v2 (linux + windows)                    (plugins use only Node/Bun built-ins)
 # skills/ecc                                                    (69 curated ECC developer skills, MIT)
 # scripts/*.py                                                  (Python standard library only)

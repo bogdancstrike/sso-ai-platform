@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # End-to-end test of the real opencode TUI: startup hint, /models lock-down, logged-out refusal,
 # /login (Keycloak, via a headless fake browser), a real question, /logout.
-# Requires: the stack running, opencode installed with opencode/linux/install.sh.
+# Requires: the stack running, opencode 1.x installed with opencode/v1/linux/install.sh.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 WORK="$(mktemp -d)"; FAKEBIN="$(mktemp -d)"
