@@ -4,7 +4,8 @@
  *
  *   /login   -> starts the "ai-platform" integration's OAuth method (server.ts), opens the Keycloak login page
  *               in the browser and waits until opencode has stored the credential.
- *   /logout  -> removes the credential; opencode first calls server.ts `revoke`, which ends the Keycloak session.
+ *   /logout  -> revokes the refresh token at Keycloak, then removes the credential. (opencode also calls server.ts
+ *               `revoke` on removal, but not reliably when its global integration state is not loaded yet.)
  *
  * On startup, if the user is not logged in, a toast asks them to type /login.
  * Prompts sent while logged out are rejected by LiteLLM with the same hint.
@@ -12,7 +13,7 @@
 // Self-contained: the TUI plugin API surface used here, declared locally instead of importing
 // "@opencode/plugin/tui", so this file has no package dependency at all.
 type Toast = { variant?: "info" | "success" | "warning" | "error"; title?: string; message: string; duration?: number }
-type Credential = { id: string; integrationID: string; label: string; active: boolean }
+type Credential = { id: string; integrationID: string; label: string; active: boolean; value?: { type: string; refresh?: string } }
 type Attempt = { attemptID: string; url: string; instructions: string }
 type AttemptStatus = { status: "pending" | "complete" | "expired" } | { status: "failed"; message: string }
 type Location = { directory?: string }
@@ -36,6 +37,25 @@ type Context = {
 
 const INTEGRATION = "ai-platform"
 const METHOD = "keycloak"
+
+// Keycloak settings: env var, then settings.json next to this file (written by the installer), then default.
+import { readFileSync } from "node:fs"
+import path from "node:path"
+let settings: Record<string, any> = {}
+try {
+  settings = JSON.parse(readFileSync(path.join(import.meta.dir, "settings.json"), "utf8"))
+} catch {}
+const ISSUER = String(process.env.KEYCLOAK_ISSUER ?? settings.issuer ?? "http://localhost:8080/realms/ai-platform").replace(/\/+$/, "")
+const CLIENT_ID = String(process.env.KEYCLOAK_CLIENT_ID ?? settings.clientId ?? "opencode")
+
+async function revoke(refresh: string) {
+  await fetch(`${ISSUER}/protocol/openid-connect/revoke`, {
+    method: "POST",
+    headers: { "content-type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({ client_id: CLIENT_ID, token: refresh, token_type_hint: "refresh_token" }),
+    signal: AbortSignal.timeout(10_000),
+  }).catch(() => undefined) // best effort: the local credential is removed anyway
+}
 
 function openBrowser(url: string) {
   const cmd =
@@ -88,7 +108,10 @@ async function logout(ctx: Context) {
     ctx.ui.toast.show({ variant: "info", message: "Not logged in." })
     return
   }
-  for (const c of list) await ctx.client.credential.remove({ credentialID: c.id })
+  for (const c of list) {
+    if (c.value?.type === "oauth" && c.value.refresh) await revoke(c.value.refresh)
+    await ctx.client.credential.remove({ credentialID: c.id })
+  }
   ctx.ui.toast.show({ variant: "success", title: "Logged out", message: "Keycloak session revoked. Type /login to sign in again." })
 }
 

@@ -19,7 +19,9 @@
  *   - spec-driven development: file edits outside openspec/ are refused until the `openspec` skill has been
  *     loaded in the session (AI_PLATFORM_ENFORCE_OPENSPEC=0 disables it).
  *
- * Configuration (env vars, or plugin options when listed in opencode.json "plugins"):
+ * Configuration, first match wins: env var, plugin option (when listed in opencode.json "plugins"),
+ * settings.json next to this file (written by the installer), default. opencode runs plugins in a shared
+ * background service that does not see your shell's later env changes, so the installer uses settings.json.
  *   KEYCLOAK_ISSUER         default http://localhost:8080/realms/ai-platform   (option: issuer)
  *   KEYCLOAK_CLIENT_ID      default opencode                                   (option: clientId)
  *   KEYCLOAK_CALLBACK_PORT  default 19876                                      (option: port)
@@ -50,6 +52,7 @@ type Context = {
 }
 
 import { createHash } from "node:crypto"
+import { readFileSync } from "node:fs"
 import { mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises"
 import os from "node:os"
 import path from "node:path"
@@ -93,11 +96,8 @@ const page = (title: string, body: string) =>
 type SkillEntry = { name: string; url: string; digest?: string }
 
 function skillsCacheRoot(): string {
-  const base =
-    process.env.XDG_CACHE_HOME ??
-    (process.platform === "win32"
-      ? (process.env.LOCALAPPDATA ?? path.join(os.homedir(), "AppData", "Local"))
-      : path.join(os.homedir(), ".cache"))
+  // same root as opencode's own cache on every OS (Windows included): $XDG_CACHE_HOME or ~/.cache
+  const base = process.env.XDG_CACHE_HOME || path.join(os.homedir(), ".cache")
   return path.join(base, "opencode", "ai-platform-skills")
 }
 
@@ -211,10 +211,14 @@ function editTargets(input: any): string[] {
 export default {
   id: "ai-platform",
   async setup(ctx: Context) {
-    const options = ctx.options ?? {}
-    const issuer = String(options.issuer ?? process.env.KEYCLOAK_ISSUER ?? "http://localhost:8080/realms/ai-platform").replace(/\/+$/, "")
-    const clientId = String(options.clientId ?? process.env.KEYCLOAK_CLIENT_ID ?? "opencode")
-    const port = Number(options.port ?? process.env.KEYCLOAK_CALLBACK_PORT ?? 19876)
+    let file: Record<string, any> = {}
+    try {
+      file = JSON.parse(readFileSync(path.join(import.meta.dir, "settings.json"), "utf8"))
+    } catch {}
+    const options = { ...file, ...(ctx.options ?? {}) }
+    const issuer = String(process.env.KEYCLOAK_ISSUER ?? options.issuer ?? "http://localhost:8080/realms/ai-platform").replace(/\/+$/, "")
+    const clientId = String(process.env.KEYCLOAK_CLIENT_ID ?? options.clientId ?? "opencode")
+    const port = Number(process.env.KEYCLOAK_CALLBACK_PORT ?? options.port ?? 19876)
     const redirectUri = `http://127.0.0.1:${port}/callback`
     const tokenUrl = `${issuer}/protocol/openid-connect/token`
 
@@ -358,7 +362,7 @@ export default {
 
     // Skills come from LiteLLM (single source of truth). Sync in the background so startup is not delayed,
     // then reload opencode's skill list if anything changed.
-    const litellm = String(options.litellmUrl ?? process.env.AI_PLATFORM_LITELLM_URL ?? "http://localhost:4000")
+    const litellm = String(process.env.AI_PLATFORM_LITELLM_URL ?? options.litellmUrl ?? "http://localhost:4000")
       .replace(/\/+$/, "")
       .replace(/\/v1$/, "")
     void syncSkillsFromLiteLLM(litellm)
