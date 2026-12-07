@@ -69,7 +69,7 @@ An on-prem AI coding platform with **centralized Keycloak single sign-on**, depl
 
 | opencode TUI |
 |:---:|
-| <img src="docs/screenshots/opencode-tui.png" alt="opencode TUI logged in to the AI Platform" width="860"> |
+| <img src="docs/screenshots/opencode-v2-login-connected.png" alt="opencode 2: signed in to the AI Platform with SSO" width="860"> |
 
 ## Architecture
 

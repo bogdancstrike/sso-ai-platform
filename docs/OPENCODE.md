@@ -4,7 +4,7 @@ The terminal coding agent of the SSO AI Platform is [opencode](https://opencode.
 
 The opencode 1.x integration is kept for older workstations in `opencode/v1/`, see [OPENCODE-V1.md](OPENCODE-V1.md).
 
-![opencode TUI](screenshots/opencode-tui.png)
+![opencode 2 with the AI Platform plugin](screenshots/opencode-v2-tui.png)
 
 ## Contents
 
@@ -35,7 +35,8 @@ The opencode 1.x integration is kept for older workstations in `opencode/v1/`, s
 | `opencode.json` | The production configuration: provider `ai-platform` (LiteLLM), models, permissions, policies, compaction. Merged into the user's `~/.config/opencode/opencode.json` |
 | `ai-platform-rules.md` | Platform rules (spec-driven development with the `openspec` skill), added to every session via `instructions` |
 | `plugins/ai-platform/server.ts` | Server plugin: Keycloak login (authorization code + PKCE) as an opencode **integration**, token refresh and revoke, OpenSpec edit guard, skills sync |
-| `plugins/ai-platform/tui.ts` | TUI plugin: `/login`, `/logout`, "Not logged in" toast |
+| `plugins/ai-platform/tui.tsx` | TUI plugin: `/login` and `/logout` dialogs, sign-in status in the prompt footer |
+| `plugins/ai-platform/account.ts` | Shared helpers for the TUI: identity from the token, Keycloak revoke, browser, clipboard, gateway health |
 | `install.sh` / `uninstall.sh` | Linux and macOS (bash + python3) |
 | `install.ps1` / `uninstall.ps1` | Windows (Windows PowerShell 5.1 or PowerShell 7) |
 
@@ -116,7 +117,7 @@ The issuer must be identical to the server's `KC_HOSTNAME` realm URL and to Lite
 ### What the installer changes
 
 1. Removes opencode 1.x platform files if present (`plugins/ai-platform-auth.ts`, `tui-plugins/ai-platform-login.ts`).
-2. Copies `plugins/ai-platform/` (`server.ts`, `tui.ts`) and `ai-platform-rules.md` into `~/.config/opencode`, and writes `plugins/ai-platform/settings.json` (`issuer`, `litellmUrl`). opencode loads a plugin folder with `server.ts` / `tui.ts` from there automatically; nothing has to be registered.
+2. Copies `plugins/ai-platform/` (`server.ts`, `tui.tsx`, `account.ts`) and `ai-platform-rules.md` into `~/.config/opencode`, and writes `plugins/ai-platform/settings.json` (`issuer`, `litellmUrl`). opencode loads a plugin folder with `server.ts` / `tui.tsx` from there automatically; nothing has to be registered.
 3. Merges `opencode.json` into `~/.config/opencode/opencode.json` (backup `opencode.json.bak.<yyyymmddHHMMSS>`):
    - Objects are merged recursively and scalars are overwritten.
    - Lists are unioned: an entry that is already there is not added twice, and your own entries are kept.
@@ -164,16 +165,33 @@ Your own settings and rules stay. Not removed: the opencode binary in `~/.openco
 
 | Action | How |
 |---|---|
-| Log in | Start `opencode`, type `/login`. The browser opens the Keycloak page; after login opencode shows "Signed in to AI Platform as `<user>`" |
+| Log in | Start `opencode`, type `/login`, press Enter on **Sign in with SSO**. The browser opens the Keycloak page; the dialog then shows who you are, your access level and whether the AI Gateway is online (see [Signing in and out](#signing-in-and-out)) |
 | Log in from the CLI | `opencode auth login ai-platform` |
-| Log out | `/logout`: revokes the session at Keycloak and deletes the stored credential. CLI: `opencode auth logout ai-platform` |
+| Log out | `/logout`, then **Sign out**: revokes the session at Keycloak and deletes the stored credential. CLI: `opencode auth logout ai-platform` |
 | See who is logged in | `opencode auth list` |
 | Choose model | `/models` lists only the **AI Platform** models |
 | Approve a change | When the agent wants to edit a file or run a command, opencode shows **Permission required** with **Allow once**, **Always allow** or **Reject**. See [Permissions](#permissions-what-the-agent-may-do-without-asking) |
 | Spec-driven work | Just ask ("Add a /version endpoint"). opencode loads `openspec`, writes the proposal under `openspec/` and asks for approval |
 | Use a skill | Ask for it by name ("load the django-security skill ..."). The 70 platform skills appear in opencode's skill list |
 
-Without a login, LiteLLM answers every question with *"Not logged in. Type /login in opencode to sign in with Keycloak."*, and opencode shows a "Not logged in" toast at start-up.
+Without a login, the prompt footer shows **○ Not signed in · /login**, and a question is answered in the conversation with **Not signed in to AI Platform · Run `/login` to sign in with your organization's SSO.** No popup, no failed run, and nothing is sent to LiteLLM.
+
+## Signing in and out
+
+All screens use the AI Platform logo and design system (background `#0B0E14`, surface `#111620`, border `#3B4558`, primary `#67E8F9`, brand `#818CF8`, success `#34D399`, warning `#FBBF24`, error `#F87171`).
+
+| | |
+|---|---|
+| **Signed out.** The footer shows the state; a question gets an inline notice instead of an error popup. | ![signed out](screenshots/opencode-v2-signed-out.png) |
+| **`/login`.** One option only: **Sign in with SSO** (Keycloak). There is no "paste a token" option. | ![login](screenshots/opencode-v2-login.png) |
+| **Waiting for the browser.** The steps update live. If the browser did not open (SSH, no desktop), press **C** to copy the URL or **R** to try again; **Esc** cancels the attempt. | ![waiting](screenshots/opencode-v2-login-waiting.png) |
+| **Connected.** Identity, email, workspace (realm), access level from the Keycloak roles (`litellm-admin` = Administrator, `litellm-user` = Developer, neither = No access) and the AI Gateway health. | ![connected](screenshots/opencode-v2-login-connected.png) |
+| **Working.** The footer shows **● `<user>` · SSO**. | ![tui](screenshots/opencode-v2-tui.png) |
+| **Edits ask first** (see [Permissions](#permissions-what-the-agent-may-do-without-asking)). | ![permission](screenshots/opencode-v2-permission.png) |
+| **`/logout`.** Confirms first; **Stay connected** is the default. ←/→ or Tab switch, Enter confirms. | ![logout confirm](screenshots/opencode-v2-logout-confirm.png) |
+| **Signed out.** The Keycloak session is revoked (a warning appears if Keycloak could not be reached; the local credential is removed either way). Conversations stay. | ![logout done](screenshots/opencode-v2-logout-done.png) |
+
+If the Keycloak session expires or is revoked elsewhere, the next question is answered with **Your AI Platform session has expired · Run `/login` to sign in again.** A user without the `litellm-user` role gets **No access to AI Platform models**.
 
 You stay logged in across restarts and reboots. Re-login is forced 30 days after `/login` (see [Sessions](#sessions-how-long-you-stay-logged-in)). The access token (15 minutes) is refreshed automatically.
 
@@ -370,7 +388,7 @@ Exported as `{ id: "ai-platform", setup(ctx) }`.
 
 opencode 2 sends the stored OAuth access token as the provider's API key (`Authorization: Bearer <token>`), so no custom `fetch` is needed.
 
-**Provider activation** (`ctx.provider`): opencode hides a provider whose integration is not connected. The plugin keeps `ai-platform` enabled anyway, so a logged-out user sees the models and gets LiteLLM's clear "Type /login" message instead of an empty model list.
+**Provider activation** (`ctx.provider`): opencode hides a provider whose integration is not connected. The plugin keeps `ai-platform` enabled anyway, so a logged-out user sees the models and gets the inline "Run /login" notice instead of an empty model list.
 
 **Edit guard** (`ctx.tool.hook("execute.before")`): see [Spec-driven development enforcement](#spec-driven-development-enforcement).
 
@@ -384,19 +402,28 @@ opencode 2 sends the stored OAuth access token as the provider's API key (`Autho
 
 If LiteLLM is unreachable, the last synced copy stays.
 
-### TUI plugin: tui.ts
+### Sign-in notices (server.ts)
 
-- **`/login`** (command palette: **Login (AI Platform SSO)**):
-  1. Starts the OAuth flow through `client.integration.oauth.connect`.
-  2. Opens the browser: `xdg-open`, `open`, or `rundll32` on Windows.
-  3. Waits for the result, then shows "Signed in to AI Platform as `<user>`".
+Two session hooks on the `ai-platform` provider replace opencode's failed run and "Session failed" popup with a normal reply in the conversation, as Claude Code and Codex do:
+
+- **`http.request`**: when the request carries no Keycloak token (opencode sends the placeholder `apiKey` while signed out), the plugin answers it locally with *"Not signed in to AI Platform · Run `/login` ..."*. The answer is a regular OpenAI-compatible chat completion, streamed or not as asked. LiteLLM is not called. The session title becomes "Sign-in required".
+- **`http.response`**: a LiteLLM `401` (expired or revoked session) or `403` (missing role) becomes the matching notice. Every other answer passes through untouched.
+
+### TUI plugin: tui.tsx and account.ts
+
+`tui.tsx` draws the dialogs with opentui and Solid JSX (`/** @jsxImportSource @opentui/solid */`). `solid-js` and `@opentui/*` are built into the opencode binary, so the plugin downloads nothing and works offline. `account.ts` holds the logic without UI.
+
+- **`/login`** (command palette: **Login (AI Platform SSO)**, group Account):
+  1. Shows the method screen with the logo and the single option **Sign in with SSO**. If a credential already exists, it shows who is connected instead.
+  2. Starts the OAuth flow through `client.integration.oauth.connect` and opens the browser: `xdg-open`, `open`, or `rundll32` on Windows. **C** copies the URL (OSC 52, then `wl-copy`, `xclip`, `xsel`, `pbcopy` or `clip`), **R** reopens it, **Esc** cancels with `client.integration.oauth.cancel`.
+  3. Polls `client.integration.oauth.status`. On success it reads the identity from the new access token (`preferred_username`, `name`, `email`, realm roles) and calls `GET /health/liveliness` on LiteLLM.
 - **`/logout`**:
-  1. Revokes each stored AI Platform refresh token **directly at Keycloak**.
-  2. Deletes the credentials through `client.credential.remove`.
-  3. Shows "Keycloak session revoked. Type /login to sign in again."
+  1. Asks for confirmation.
+  2. Revokes each stored AI Platform refresh token **directly at Keycloak** (`/protocol/openid-connect/revoke`).
+  3. Deletes the credentials through `client.credential.remove` and shows the summary.
 
   The direct revoke is deliberate: in opencode 2.4.5, deleting a credential does not always call the integration's `revoke`, which would leave the Keycloak session alive.
-- **At start-up without a credential**, a warning toast: "Type /login to sign in with Keycloak before asking questions."
+- **Status in the prompt footer** (`prompt.footer.status` slot): **● `<user>` · SSO** or **○ Not signed in · /login**, refreshed every 30 seconds and after each dialog.
 
 ## Environment variables
 
@@ -428,7 +455,7 @@ See [TESTING.md](TESTING.md).
 
 ## Troubleshooting
 
-**"Not logged in. Type /login in opencode to sign in with Keycloak."** - No credential is stored, so opencode sent the placeholder key. Type `/login`. If the message persists after a successful login, check `opencode auth list` and that `~/.config/opencode/plugins/ai-platform/` exists, then run `opencode service restart`.
+**"Not signed in to AI Platform · Run /login"** - No credential is stored, so the plugin answered the question locally. Type `/login`. If the message persists after a successful login, check `opencode auth list` and that `~/.config/opencode/plugins/ai-platform/` exists, then run `opencode service restart`.
 
 **`/login` is not offered, or old behaviour after an update** - The background service still runs the old plugin. Run `opencode service restart` (the installer does this when the service is running).
 

@@ -32,7 +32,7 @@ This document describes the components of the SSO AI Platform, how they authenti
 | `skills-seed` | One-shot: uploads `skills/ecc` and `skills/platform` into LiteLLM (re-uploading changed skills), registers the marketplace entries and, with `--prune`, deletes skills no longer in the folders (`scripts/seed_skills.py`). | none |
 | `skills-sync` | Loop (every `SKILLS_SYNC_INTERVAL`, default 300 s): mirrors LiteLLM's skills into Open WebUI (`scripts/sync_skills_openwebui.py`). Host networking. | none |
 | `open-webui` | Browser chat. Keycloak-only login, forwards the user's Keycloak access token to LiteLLM. | Volume `ai-platform_openwebui` |
-| opencode (client) | Terminal coding agent (opencode 2.4.5) on the developer workstation, with the platform plugin `plugins/ai-platform/` (`server.ts`, `tui.ts`). | `~/.local/share/opencode/opencode.db` (credentials), `~/.cache/opencode/ai-platform-skills` |
+| opencode (client) | Terminal coding agent (opencode 2.4.5) on the developer workstation, with the platform plugin `plugins/ai-platform/` (`server.ts`, `tui.tsx`, `account.ts`). | `~/.local/share/opencode/opencode.db` (credentials), `~/.cache/opencode/ai-platform-skills` |
 
 Host-exposed ports: `8080` (Keycloak), `4000` (LiteLLM), `3000` (Open WebUI, container port 8080). Postgres, Ollama and the Keycloak management port `9000` (used by the health check) are reachable only on the compose network.
 
@@ -72,7 +72,7 @@ The `opencode` Keycloak client is public (no secret), enforces PKCE `S256` and a
 sequenceDiagram
     autonumber
     actor U as User
-    participant TUI as opencode TUI<br/>(tui.ts)
+    participant TUI as opencode TUI<br/>(tui.tsx)
     participant SV as opencode service<br/>(server.ts)
     participant B as Browser
     participant KC as Keycloak
@@ -105,7 +105,7 @@ sequenceDiagram
     TUI->>SV: credential.remove
 ```
 
-When no credential is stored, opencode sends the placeholder API key from `opencode.json`. LiteLLM's hook answers `401 Not logged in. Type /login in opencode to sign in with Keycloak.`, which opencode shows in the chat.
+When no credential is stored, opencode sends the placeholder API key from `opencode.json`. The plugin's `http.request` session hook sees that the request has no Keycloak token and answers it locally with an inline "Not signed in to AI Platform · Run /login" reply, so nothing reaches LiteLLM. Clients without the plugin that send the placeholder get LiteLLM's `401 Not logged in. Type /login in opencode to sign in with Keycloak.`
 
 ### Open WebUI: OIDC login and token forwarding
 

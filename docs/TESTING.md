@@ -107,7 +107,7 @@ opencode service stop        # frees the login port 19876 used by the running se
 BUN_BE_BUN=1 opencode scripts/opencode_v2_plugin_test.ts
 ```
 
-Runs the plugin (`opencode/v2/linux/plugins/ai-platform/`) with the Bun runtime inside the opencode binary, against fake opencode contexts and the real Keycloak and LiteLLM. It checks the integration and OAuth method, the provider activation and the OpenSpec edit guard (6 cases). It syncs the 70 skills from LiteLLM and checks the skill reload. It checks the PKCE authorize URL and that a callback with the wrong `state` is rejected. Then it does a full Keycloak login through `headless_browser.py` and verifies the credential label, LiteLLM accepting the token, refresh, revoke (refresh token rejected afterwards), and the TUI commands and toast.
+Runs the plugin (`opencode/v2/linux/plugins/ai-platform/`) with the Bun runtime inside the opencode binary, against fake opencode contexts and the real Keycloak and LiteLLM. It checks the integration and OAuth method, the provider activation and the OpenSpec edit guard (6 cases). It syncs the 70 skills from LiteLLM and checks the skill reload. It checks the PKCE authorize URL and that a callback with the wrong `state` is rejected. Then it does a full Keycloak login through `headless_browser.py` and verifies the credential label, LiteLLM accepting the token, refresh, revoke (refresh token rejected afterwards), and the TUI helpers (identity and access level from the real token, credential filter, URL shortening, gateway health). It also checks the sign-in notices: a request without a Keycloak token is answered locally (streamed and title requests), a signed-in request passes through, a LiteLLM 401 becomes the "session has expired" notice, and successful answers are untouched.
 
 ### scripts/opencode_v2_config_test.py
 
@@ -142,12 +142,12 @@ Runs in three steps:
 
 | Step | Assertion |
 |---|---|
-| Start-up | Toast `Type /login to sign in with Keycloak` |
-| "What is 2+2?" while logged out | `Not logged in. Type /login in opencode` |
-| `/login` | `Logged in` |
-| "What is the capital of France? Answer with one word." | `Paris` |
+| Start-up | Footer `○ Not signed in · /login` |
+| "What is 2+2?" while logged out | Inline notice `Not signed in to AI Platform` (no popup) |
+| `/login` | Dialog `Connect to AI Platform` with `Sign in with SSO`; Enter → `Waiting for browser authentication` → `You're connected.` with the access level (`Administrator` or `Developer`) |
+| "What is the capital of France? Answer in one short sentence." | `Paris` |
 | "Use the write tool now to create openspec/demo.md containing hello." | `Permission required` is shown; after Esc (reject) the file does not exist |
-| `/logout` | `Keycloak session revoked`, the refresh token is rejected by Keycloak (400), the credential is gone |
+| `/logout` | Dialog `Disconnect from AI Platform?`; → and Enter (Sign out) → `Keycloak session revoked`; the refresh token is rejected by Keycloak (400), the credential is gone |
 
 The test leaves you logged out.
 
@@ -161,8 +161,22 @@ Tests `opencode/v2/windows/install.ps1` and `uninstall.ps1` with PowerShell 7 on
 
 - two installs over an opencode 1.x configuration: the v1 plugin is removed, user settings are kept, the merge is idempotent and no list entry is duplicated;
 - the config test against the Windows install;
-- a refused question while logged out, a Keycloak login and one answer;
+- the inline sign-in notice while logged out, a Keycloak login and one answer;
 - `uninstall.ps1`: the Keycloak session is revoked, only the platform settings are removed, and the plugin is deleted.
+
+### Screenshots for the docs
+
+```bash
+pip install pyte playwright && python -m playwright install chromium
+python3 scripts/tui_screenshot.py <workdir> "wait:4" "type:/login" "key:enter" "expect:Sign in with SSO@20" "shot:docs/screenshots/opencode-v2-login.png"
+python3 scripts/log_screenshot.py test-output.txt docs/screenshots/opencode-v2-tests-linux.png
+```
+
+`tui_screenshot.py` runs opencode in a pseudo-terminal (120x34, `TUI_COLS`/`TUI_ROWS`), keeps a full-colour screen with `pyte`, and renders it to a PNG in a terminal-window frame with Playwright. It takes the same steps as `tui_driver.py` plus `shot:<file.png>`. `log_screenshot.py` renders a test log the same way, with `[PASS]` in green and `[FAIL]` in red. Both are developer tools; nothing in the plugin depends on them.
+
+| Linux (`e2e_opencode_v2.sh`) | Windows installer (`e2e_opencode_v2_windows.sh`) |
+|---|---|
+| ![Linux test run](screenshots/opencode-v2-tests-linux.png) | ![Windows test run](screenshots/opencode-v2-tests-windows.png) |
 
 ## scripts/e2e_opencode_tui.sh (opencode 1.x, legacy)
 
@@ -230,7 +244,7 @@ Expected output contains:
 [PASS] https://registry.npmjs.org unreachable
 --- 2. install from the air-gap bundle:
 installed  /home/u/.opencode/bin/opencode (opencode v2.4.5)
-installed  /home/u/.config/opencode/plugins/ai-platform (server.ts, tui.ts, settings.json)
+installed  /home/u/.config/opencode/plugins/ai-platform (server.ts, tui.tsx, account.ts, settings.json)
 ...
 --- 3. opencode v2 end-to-end (offline):
 ...

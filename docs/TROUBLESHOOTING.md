@@ -148,13 +148,13 @@ Force a round: `docker compose run --rm -e SYNC_INTERVAL=0 skills-sync`.
 
 ### Not logged in
 
-**Symptom:** answer "Not logged in. Type /login in opencode to sign in with Keycloak."
+**Symptom:** the footer shows "○ Not signed in · /login" and questions are answered with "Not signed in to AI Platform · Run /login" (opencode 1.x: "Not logged in. Type /login in opencode to sign in with Keycloak.").
 
-**Cause:** no stored credential, so the placeholder API key was sent. **Fix:** `/login` (or `opencode auth login ai-platform`; opencode 1.x: `opencode auth login -p ai-platform`). If it persists after login: `opencode service restart`.
+**Cause:** no stored credential. **Fix:** `/login` (or `opencode auth login ai-platform`; opencode 1.x: `opencode auth login -p ai-platform`). If it persists after login: `opencode service restart`.
 
 ### Token expired or invalid
 
-**Symptom:** "Keycloak token expired, log in again" or "Invalid Keycloak token: ...".
+**Symptom:** "Your AI Platform session has expired · Run /login" or "AI Platform rejected the sign-in (...)" (opencode 1.x: "Keycloak token expired, log in again" or "Invalid Keycloak token: ...").
 
 **Cause:** the refresh failed - the offline session ended (30 days after `/login`, or 30 days idle), `/logout`, admin ended the sessions, user disabled, realm reset, or the issuer in `~/.config/opencode/plugins/ai-platform/settings.json` (opencode 1.x: `KEYCLOAK_ISSUER`) points elsewhere. **Fix:** `/login`.
 
