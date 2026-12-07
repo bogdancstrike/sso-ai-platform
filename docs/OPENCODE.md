@@ -1,6 +1,8 @@
 # opencode client
 
-The terminal coding agent of the SSO AI Platform is [opencode](https://github.com/sst/opencode) v1.19.6 with two platform plugins. Users log in with Keycloak from inside the TUI (`/login`), and every model request goes to LiteLLM with the user's own Keycloak access token.
+The terminal coding agent of the SSO AI Platform is [opencode](https://opencode.ai) **2.4.5** with one platform plugin (`ai-platform`). Users log in with Keycloak from inside opencode (`/login`), and every model request goes to LiteLLM with the user's own Keycloak access token. The shipped `opencode.json` is a production configuration for a team of developers: reads are free, every change asks first, there is no internet access, and only the platform's models can be used.
+
+The opencode 1.x integration is kept for older workstations in `opencode/v1/`, see [OPENCODE-V1.md](OPENCODE-V1.md).
 
 ![opencode TUI](screenshots/opencode-tui.png)
 
@@ -12,285 +14,450 @@ The terminal coding agent of the SSO AI Platform is [opencode](https://github.co
   - [Windows](#windows)
   - [Pointing the client at another server](#pointing-the-client-at-another-server)
   - [What the installer changes](#what-the-installer-changes)
+  - [Upgrading from opencode 1.x](#upgrading-from-opencode-1x)
   - [Uninstall](#uninstall)
 - [Daily use](#daily-use)
+- [Permissions: what the agent may do without asking](#permissions-what-the-agent-may-do-without-asking)
+- [Production configuration explained (opencode.json)](#production-configuration-explained-opencodejson)
 - [Sessions: how long you stay logged in](#sessions-how-long-you-stay-logged-in)
 - [Spec-driven development enforcement](#spec-driven-development-enforcement)
-- [Configuration explained (opencode.json)](#configuration-explained-opencodejson)
 - [Plugin internals](#plugin-internals)
-  - [Server plugin: ai-platform-auth.ts](#server-plugin-ai-platform-authts)
-  - [TUI plugin: ai-platform-login.ts](#tui-plugin-ai-platform-logints)
-  - [Skills sync](#skills-sync)
 - [Environment variables](#environment-variables)
+- [Testing](#testing)
 - [Troubleshooting](#troubleshooting)
 
 ## Files
 
-`opencode/linux/` and `opencode/windows/` contain identical configuration and plugins; only the installer scripts differ.
+`opencode/v2/linux/` and `opencode/v2/windows/` are each complete: the same configuration and plugin, with their own installer scripts.
 
 | File | Purpose |
 |---|---|
-| `opencode.json` | Provider `ai-platform` (LiteLLM), model, lock-down settings |
-| `tui.json` | Registers the TUI plugin |
+| `opencode.json` | The production configuration: provider `ai-platform` (LiteLLM), models, permissions, policies, compaction. Merged into the user's `~/.config/opencode/opencode.json` |
 | `ai-platform-rules.md` | Platform rules (spec-driven development with the `openspec` skill), added to every session via `instructions` |
-| `plugins/ai-platform-auth.ts` | Server plugin: Keycloak login (auth code + PKCE), token storage and refresh, bearer injection, skills sync |
-| `tui-plugins/ai-platform-login.ts` | TUI plugin: `/login`, `/logout`, "Not logged in" toast |
+| `plugins/ai-platform/server.ts` | Server plugin: Keycloak login (authorization code + PKCE) as an opencode **integration**, token refresh and revoke, OpenSpec edit guard, skills sync |
+| `plugins/ai-platform/tui.ts` | TUI plugin: `/login`, `/logout`, "Not logged in" toast |
 | `install.sh` / `uninstall.sh` | Linux and macOS (bash + python3) |
-| `install.ps1` / `uninstall.ps1` | Windows (PowerShell 5.1+ or 7+) |
+| `install.ps1` / `uninstall.ps1` | Windows (Windows PowerShell 5.1 or PowerShell 7) |
+
+The installer also writes `plugins/ai-platform/settings.json` with the Keycloak issuer and the LiteLLM URL of your server.
 
 ## Installation
 
-Prerequisites: opencode v1.19.6 on `PATH` (or install it from the offline bundle with `--with-binaries` / `-WithBinaries`), network access to the server's ports 4000 (LiteLLM) and 8080 (Keycloak), and a browser on the workstation. The Linux installer needs `python3`.
+Prerequisites:
+
+- opencode 2.x on `PATH`, or install it from the offline bundle with `--with-binaries` / `-WithBinaries`
+- network access to the server's ports 4000 (LiteLLM) and 8080 (Keycloak)
+- a browser on the workstation
+- `python3` (Linux installer only)
+
+To install opencode 2 online, use the official installer (`curl -fsSL https://opencode.ai/v2/install | bash`) or `npm install -g @opencode/cli`. The platform installer refuses an opencode whose major version is not 2.
 
 ### Linux / macOS
 
 ```bash
-./opencode/linux/install.sh                    # config + plugins only
-./opencode/linux/install.sh --with-binaries    # also install opencode from airgap/dependencies/opencode
-./opencode/linux/install.sh --airgap           # --with-binaries + offline environment
+./opencode/v2/linux/install.sh                    # config + plugin only
+./opencode/v2/linux/install.sh --with-binaries    # also install opencode 2.4.5 from airgap/dependencies/opencode-v2
+./opencode/v2/linux/install.sh --airgap           # --with-binaries + offline environment
 ```
 
 | Flag | Effect |
 |---|---|
-| (none) | Copies plugins, merges `opencode.json` and `tui.json`; seeds the plugin runtime if the bundle exists |
-| `--with-binaries` | Also extracts `airgap/dependencies/opencode/opencode-linux-x64.tar.gz` (or `opencode-linux-x64-baseline.tar.gz` when the CPU has no AVX2) to `~/.opencode/bin/opencode`. `PATH` is not changed by this flag alone. |
-| `--airgap` | `--with-binaries` plus `~/.config/opencode/airgap.env` with `OPENCODE_DISABLE_MODELS_FETCH=1`, `OPENCODE_DISABLE_LSP_DOWNLOAD=1`, `OPENCODE_DISABLE_AUTOUPDATE=1`, sourced from `~/.bashrc` together with `export PATH="$HOME/.opencode/bin:$PATH"` |
+| (none) | Copies the plugin, writes `settings.json`, merges `opencode.json`, restarts the opencode background service if it runs |
+| `--with-binaries` | Also extracts `airgap/dependencies/opencode-v2/opencode-linux-x64.tgz` (or `-baseline.tgz` when the CPU has no AVX2) to `~/.opencode/bin/opencode` |
+| `--airgap` | Does everything `--with-binaries` does, and also writes `~/.config/opencode/airgap.env` (`OPENCODE_DISABLE_MODELS_FETCH=1`, `OPENCODE_DISABLE_FREE_MODELS=1`, `OPENCODE_DISABLE_AUTOUPDATE=1`). `~/.bashrc` sources that file and gets `export PATH="$HOME/.opencode/bin:$PATH"` |
 
-Environment: `LITELLM_URL` (default `http://localhost:4000`) sets the provider `baseURL`. `XDG_CONFIG_HOME` / `XDG_CACHE_HOME` are honoured.
+Environment: `LITELLM_URL` (default `http://localhost:4000`) and `KEYCLOAK_ISSUER` (default `http://localhost:8080/realms/ai-platform`). `XDG_CONFIG_HOME`, `XDG_CACHE_HOME` and `XDG_DATA_HOME` are honoured.
 
 ### Windows
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File .\opencode\windows\install.ps1
-powershell -ExecutionPolicy Bypass -File .\opencode\windows\install.ps1 -LiteLLMUrl http://llm.example.internal:4000
-powershell -ExecutionPolicy Bypass -File .\opencode\windows\install.ps1 -WithBinaries
-powershell -ExecutionPolicy Bypass -File .\opencode\windows\install.ps1 -Airgap
+powershell -ExecutionPolicy Bypass -File .\opencode\v2\windows\install.ps1
+powershell -ExecutionPolicy Bypass -File .\opencode\v2\windows\install.ps1 -LiteLLMUrl http://llm.example.internal:4000 -KeycloakIssuer http://sso.example.internal:8080/realms/ai-platform
+powershell -ExecutionPolicy Bypass -File .\opencode\v2\windows\install.ps1 -WithBinaries
+powershell -ExecutionPolicy Bypass -File .\opencode\v2\windows\install.ps1 -Airgap
 ```
 
 | Parameter | Effect |
 |---|---|
-| `-LiteLLMUrl <url>` | Provider `baseURL` = `<url>/v1` (default: `$env:LITELLM_URL`, else `http://localhost:4000`) |
-| `-WithBinaries` | Extracts `airgap\dependencies\opencode\opencode-windows-x64.zip` to `%USERPROFILE%\.opencode\bin` and adds it to the user `PATH` |
-| `-Airgap` | `-WithBinaries` plus user environment variables `OPENCODE_DISABLE_MODELS_FETCH`, `OPENCODE_DISABLE_LSP_DOWNLOAD`, `OPENCODE_DISABLE_AUTOUPDATE` = `1` |
+| `-LiteLLMUrl <url>` | Provider `baseURL` = `<url>/v1`, also the skills source (default: `$env:LITELLM_URL`, else `http://localhost:4000`) |
+| `-KeycloakIssuer <url>` | Realm URL written to `settings.json` (default: `$env:KEYCLOAK_ISSUER`, else `http://localhost:8080/realms/ai-platform`) |
+| `-WithBinaries` | Extracts `airgap\dependencies\opencode-v2\opencode-windows-x64.tgz` to `%USERPROFILE%\.opencode\bin` and adds it to the user `PATH` |
+| `-Airgap` | Does everything `-WithBinaries` does, and also sets the user environment variables `OPENCODE_DISABLE_MODELS_FETCH`, `OPENCODE_DISABLE_FREE_MODELS` and `OPENCODE_DISABLE_AUTOUPDATE` to `1` |
 
-The config directory is `%USERPROFILE%\.config\opencode` (or `$env:XDG_CONFIG_HOME\opencode`). Open a new terminal after `-WithBinaries` / `-Airgap`.
+opencode 2 uses the same folders on Windows as on Linux:
+
+| Folder | Holds |
+|---|---|
+| `%USERPROFILE%\.config\opencode` | config |
+| `%USERPROFILE%\.cache\opencode` | skills |
+| `%USERPROFILE%\.local\share\opencode` | credentials |
+
+Open a new terminal after `-WithBinaries` / `-Airgap`.
 
 ### Pointing the client at another server
 
-Two values must match the server:
+Pass both values to the installer. Re-run it whenever the server moves.
 
-1. **LiteLLM URL**: installer `LITELLM_URL=http://<host>:4000` (Linux) or `-LiteLLMUrl http://<host>:4000` (Windows). It is written into `opencode.json` and also used for the skills sync (`baseURL` without `/v1`).
-2. **Keycloak issuer**: environment variable `KEYCLOAK_ISSUER=http://<host>:8080/realms/ai-platform`, read by both plugins **at run time** (it is not stored in the config). Set it permanently in the shell profile (Linux) or as a user environment variable (Windows):
+```bash
+LITELLM_URL=http://llm.example.internal:4000 KEYCLOAK_ISSUER=http://sso.example.internal:8080/realms/ai-platform ./opencode/v2/linux/install.sh
+```
 
-   ```bash
-   echo 'export KEYCLOAK_ISSUER=http://sso.example.internal:8080/realms/ai-platform' >> ~/.bashrc
-   ```
+The installer writes the two values to two files:
 
-   ```powershell
-   [Environment]::SetEnvironmentVariable("KEYCLOAK_ISSUER", "http://sso.example.internal:8080/realms/ai-platform", "User")
-   ```
+| Value | Written to |
+|---|---|
+| LiteLLM URL | `opencode.json` (`providers.ai-platform.settings.baseURL` = `<url>/v1`) and `settings.json` (skills source) |
+| Issuer | `settings.json` |
 
-The issuer must be identical to the server's `KC_HOSTNAME` realm URL and to LiteLLM's `KEYCLOAK_ISSUER`, otherwise LiteLLM does not recognise the token as a Keycloak token. The redirect URI `http://127.0.0.1:19876/callback` stays the same.
+**Why a file instead of an environment variable.** opencode 2 runs plugins in a shared background service. The service starts once, so it does not see environment variables you set later in your shell. The plugin reads `settings.json` next to itself instead. An environment variable still wins when the service was started with it, which is useful for tests.
+
+The issuer must be identical to the server's `KC_HOSTNAME` realm URL and to LiteLLM's `KEYCLOAK_ISSUER`. Otherwise LiteLLM does not recognise the token. The redirect URI `http://127.0.0.1:19876/callback` stays the same.
 
 ### What the installer changes
 
-1. Copies `plugins/ai-platform-auth.ts`, `tui-plugins/ai-platform-login.ts` and `ai-platform-rules.md` into the global config directory (`~/.config/opencode`).
-2. Merges `opencode.json` into the existing `~/.config/opencode/opencode.json` (backup `opencode.json.bak.<yyyymmddHHMMSS>`):
-   - objects are merged recursively, lists are unioned, scalars are overwritten;
-   - the `ai-platform` provider is **replaced wholesale** (removed models disappear);
-   - `provider.ai-platform.options.baseURL` is set to `<LITELLM_URL>/v1`;
-   - `skills.paths` gets the skills cache directory (`~/.cache/opencode/ai-platform-skills`, created if missing);
-   - `instructions` gets the absolute path of `~/.config/opencode/ai-platform-rules.md`;
-   - the `command` entries `spec`, `specs`, `openspec`, `openspecs` are merged in.
-3. Merges `tui.json` (backup kept), registering `./tui-plugins/ai-platform-login.ts`.
-4. If `airgap/dependencies/npm/opencode-config-node_modules.tar.gz` (Windows: `.zip`) exists, seeds the opencode plugin runtime (`node_modules`, `package.json`, `package-lock.json`) into `~/.config/opencode` and, if present, `~/.opencode`. If the existing `package.json` has dependencies other than `@opencode-ai/plugin`, only `node_modules` is seeded and a `note` is printed.
+1. Removes opencode 1.x platform files if present (`plugins/ai-platform-auth.ts`, `tui-plugins/ai-platform-login.ts`).
+2. Copies `plugins/ai-platform/` (`server.ts`, `tui.ts`) and `ai-platform-rules.md` into `~/.config/opencode`, and writes `plugins/ai-platform/settings.json` (`issuer`, `litellmUrl`). opencode loads a plugin folder with `server.ts` / `tui.ts` from there automatically; nothing has to be registered.
+3. Merges `opencode.json` into `~/.config/opencode/opencode.json` (backup `opencode.json.bak.<yyyymmddHHMMSS>`):
+   - Objects are merged recursively and scalars are overwritten.
+   - Lists are unioned: an entry that is already there is not added twice, and your own entries are kept.
+   - The `ai-platform` provider is **replaced as a whole**, so models removed from the platform disappear.
+   - `providers.ai-platform.settings.baseURL` is set to `<LITELLM_URL>/v1`.
+   - `skills` gets the skills cache directory (`~/.cache/opencode/ai-platform-skills`, created if missing).
+   - `instructions` gets the absolute path of `~/.config/opencode/ai-platform-rules.md`.
+   - opencode 1.x keys are migrated: the old `provider.ai-platform`, `enabled_providers: ["ai-platform"]` and `small_model` are dropped, `skills.paths` becomes a list, and the old `/spec` commands are removed.
+4. Restarts the opencode background service if it is running, so it loads the new plugin and configuration.
 5. Optional binaries and offline environment (flags above).
 
-Existing user settings are preserved. Because `enabled_providers` is a list, a user who had other providers enabled keeps them; a fresh install contains only `ai-platform`.
+Existing user settings (for example `shell`, `keybinds`, `theme`) are preserved. Running the installer again changes nothing beyond refreshing the platform's own entries.
+
+### Upgrading from opencode 1.x
+
+1. Install opencode 2 (online installer, or `--with-binaries`). The v2 binary installs to the same place, `~/.opencode/bin/opencode`.
+2. Run `./opencode/v2/linux/install.sh` (or `install.ps1`). It removes the v1 plugins and converts the configuration (see step 3 above).
+3. Type `/login` once. opencode 2 keeps credentials in a database (`~/.local/share/opencode/opencode.db`), not in v1's `auth.json`, so v1 logins are not carried over. The old `auth.json` can be deleted.
 
 ### Uninstall
 
 ```bash
-./opencode/linux/uninstall.sh
+./opencode/v2/linux/uninstall.sh
 ```
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File .\opencode\windows\uninstall.ps1
+powershell -ExecutionPolicy Bypass -File .\opencode\v2\windows\uninstall.ps1
 ```
 
-Removes both plugin files, `ai-platform-rules.md` and its `instructions` entry, the `ai-platform` provider, `enabled_providers` if it is exactly `["ai-platform"]`, `model`/`small_model` if they start with `ai-platform/`, the skills path, the TUI plugin entry, the stored `ai-platform` credential in `auth.json`, and the skills cache. Not removed: the opencode binary in `~/.opencode/bin`, the seeded `node_modules`, `airgap.env` and its `~/.bashrc` line (Linux), the `OPENCODE_DISABLE_*` user variables and the `PATH` entry (Windows), and the `.bak.*` backups.
+The uninstaller works through these steps:
+
+1. Revokes every stored AI Platform login at Keycloak and deletes the credentials.
+2. Removes the plugin folder, the skills cache and `ai-platform-rules.md`.
+3. Removes the offline settings: `airgap.env` and its `~/.bashrc` lines on Linux, or the `OPENCODE_DISABLE_*` user variables on Windows.
+4. Removes from `opencode.json` exactly the entries the platform added:
+   - the provider
+   - the platform's `policies` and `permissions` entries, found by comparing with the shipped `opencode.json`
+   - `model`, `agents.title` and `agents.plan`
+   - `compaction`
+   - the skills path and the `instructions` entry
+
+Your own settings and rules stay. Not removed: the opencode binary in `~/.opencode/bin` and the `.bak.*` backups.
 
 ## Daily use
 
 | Action | How |
 |---|---|
-| Log in | Start `opencode`, type `/login`. The browser opens the Keycloak page; after login the TUI shows "Signed in to AI Platform as `<user>`". If the browser does not open, the toast shows the URL to open manually (on the same machine). |
-| Log in from the CLI | `opencode auth login -p ai-platform` |
-| Log in through the provider dialog | `/connect` -> **AI Platform** -> "Login with Keycloak (browser)" |
-| Log out | `/logout` - revokes the refresh token at Keycloak and deletes the stored credential |
-| Choose model | `/models` lists only **AI Platform -> Qwen3.5 9B** |
-| Spec-driven work | Just ask ("Add a /version endpoint"): opencode loads `openspec`, writes the proposal under `openspec/` and asks for approval. Or start explicitly: `/spec <request>` (also `/specs`, `/openspec`, `/openspecs`) |
-| Use a skill | Ask for it by name ("load the django-security skill ..."); the 70 platform skills appear in opencode's skill list |
+| Log in | Start `opencode`, type `/login`. The browser opens the Keycloak page; after login opencode shows "Signed in to AI Platform as `<user>`" |
+| Log in from the CLI | `opencode auth login ai-platform` |
+| Log out | `/logout`: revokes the session at Keycloak and deletes the stored credential. CLI: `opencode auth logout ai-platform` |
+| See who is logged in | `opencode auth list` |
+| Choose model | `/models` lists only the **AI Platform** models |
+| Approve a change | When the agent wants to edit a file or run a command, opencode shows **Permission required** with **Allow once**, **Always allow** or **Reject**. See [Permissions](#permissions-what-the-agent-may-do-without-asking) |
+| Spec-driven work | Just ask ("Add a /version endpoint"). opencode loads `openspec`, writes the proposal under `openspec/` and asks for approval |
+| Use a skill | Ask for it by name ("load the django-security skill ..."). The 70 platform skills appear in opencode's skill list |
 
-You stay logged in across restarts and reboots; re-login is forced 30 days after `/login` (see [Sessions](#sessions-how-long-you-stay-logged-in)). The access token (15 minutes) is refreshed automatically.
+Without a login, LiteLLM answers every question with *"Not logged in. Type /login in opencode to sign in with Keycloak."*, and opencode shows a "Not logged in" toast at start-up.
 
-Both commands are also in the command palette under **Account** ("Login (AI Platform SSO)", "Logout (AI Platform SSO)").
+You stay logged in across restarts and reboots. Re-login is forced 30 days after `/login` (see [Sessions](#sessions-how-long-you-stay-logged-in)). The access token (15 minutes) is refreshed automatically.
 
-## Sessions: how long you stay logged in
+## Permissions: what the agent may do without asking
 
-opencode stays logged in across opencode restarts and PC reboots. The tokens are stored by opencode in `auth.json`:
+The shipped rules follow one principle: **reading is free, changing asks.** A developer keeps control over every change to their machine and repository, while the agent can still explore the code without interrupting.
 
-- Linux / macOS: `~/.local/share/opencode/auth.json` (or `$XDG_DATA_HOME/opencode/auth.json`)
-- Windows: `%USERPROFILE%\.local\share\opencode\auth.json`
-
-The access token lives 15 minutes and is refreshed automatically with the offline refresh token (scope `offline_access`), so there is nothing to do day to day. With the default realm settings:
-
-| What | Lifetime | Realm setting |
+| The agent wants to... | Tool / action | Result |
 |---|---|---|
-| Access token (sent to LiteLLM) | 15 minutes, refreshed automatically 30 s before expiry | `accessTokenLifespan` = 900 |
-| opencode offline session, idle | 30 days without any use | `offlineSessionIdleTimeout` = 2592000 |
-| opencode offline session, absolute | **30 days after `/login`**, then re-login is forced | `offlineSessionMaxLifespanEnabled` = true, `offlineSessionMaxLifespan` = 2592000 |
-| Browser SSO session (Open WebUI, LiteLLM UI), idle / max | 10 h / 24 h | `ssoSessionIdleTimeout` = 36000, `ssoSessionMaxLifespan` = 86400 |
-| Browser SSO session with "Remember me", idle / max | 30 days / 30 days | `ssoSessionIdleTimeoutRememberMe` = 2592000, `ssoSessionMaxLifespanRememberMe` = 2592000 |
-| `/logout` in opencode | immediate (refresh token revoked at Keycloak) | - |
+| Read files, list or search the code | `read`, `glob`, `grep` | **allowed** |
+| Load a skill, ask you a question | `skill`, `question` | **allowed** |
+| Read `.env` or `.env.*` files (secrets) | `read` | **asks** (`.env.example` is allowed) |
+| Create, change or delete a file, apply a patch | `edit` (covers `write`, `edit`, `patch`) | **asks** |
+| Run a shell command (build, tests, git, ...) | `shell` | **asks** |
+| Touch a file outside the project folder | `external_directory` | **asks** |
+| Start a subagent, use an MCP tool, any other tool | everything else | **asks** |
+| Fetch a web page, search the web, drive a browser | `webfetch`, `websearch`, `browser` | **blocked**. The tools are removed from the model, and any call is refused with "Blocked by configuration policy" |
 
-In short: a user logs in once a month (default), or earlier after `/logout`, an admin "sign out", a disabled account or a realm reset. The limits are realm settings, not client settings; administrators change them in Keycloak (admin console **Realm settings -> Sessions** and **Realm settings -> Tokens**, or `kcadm.sh update realms/ai-platform -s offlineSessionMaxLifespan=<seconds>`). See [KEYCLOAK.md](KEYCLOAK.md#sessions-and-token-lifetimes).
+When opencode asks, the prompt shows the file or the command. Your choices:
 
-## Spec-driven development enforcement
+- **Allow once**: only this call.
+- **Always allow**: saves an allow rule for this action and resource **in the current project**, stored in opencode's database. Other projects still ask. Saved rules can be reviewed and removed in opencode's permissions list.
+- **Reject** (Esc): the call fails, and the model is told you refused.
 
-The platform makes opencode follow the `openspec` skill (OpenSpec-style spec-driven development, see [SKILLS.md](SKILLS.md#the-openspec-skill-spec-driven-development)) for any request to implement, add, change, refactor, migrate, design or plan a feature, module, service, API, app or platform. Three layers, all verified by test:
+In a non-interactive run (`opencode run "..."`) nobody can answer, so every "ask" is rejected automatically. The model reports that it could not make the change, and nothing is written.
 
-| Layer | Where | Effect |
-|---|---|---|
-| 1. Rules file | `~/.config/opencode/ai-platform-rules.md`, registered in `opencode.json` `instructions` by the installer | Tells the model: first action = load the `openspec` skill; create `openspec/changes/<change-id>/` with `proposal.md`, `tasks.md` and spec deltas; stop and ask for approval; implement only after approval; then archive |
-| 2. System prompt hook | plugin hook `experimental.chat.system.transform` in `ai-platform-auth.ts` | Appends the same policy to every system prompt (works even if `instructions` was edited away) |
-| 3. Edit guard | plugin hook `tool.execute.before` in `ai-platform-auth.ts` | Blocks the tools `edit`, `write`, `patch`, `apply_patch`, `multiedit` on any file outside an `openspec/` directory until the `openspec` skill has been loaded in the current session. The model receives a tool error ("editing code is blocked until you load the `openspec` skill ...") and then follows the workflow |
+The **plan** agent (Tab to switch) stays read-only. It may only write its own plan file under `~/.opencode/plan/`; every other edit is denied without asking.
 
-Exceptions by policy: typos, formatting, comment-only edits, a one-line bug fix with an obvious cause, and pure questions. Note that the edit guard is technical: in a session where the skill was not loaded, even such small edits are refused until the model loads the skill.
+**Subagents** (`general`, `explore`) inherit the same rules as the main agent, so a subagent cannot bypass a prompt.
 
-Verified behaviour: the plain prompt "Add a /version endpoint" produces `openspec/changes/<id>/proposal.md`, `tasks.md` and a spec delta, and `app.py` stays untouched until the user approves.
+### How opencode evaluates the rules
 
-Slash commands (defined in `opencode.json` `command`, verified in the TUI): `/spec`, `/specs`, `/openspec`, `/openspecs` - all identical. The template loads the `openspec` skill and runs the workflow for `$ARGUMENTS` (for example `/spec add CSV export to the reports page`); without arguments it lists active changes and specs and asks what to specify next.
+To change the rules safely you need to know how opencode combines them:
 
-Disable the enforcement (layers 2 and 3) with `AI_PLATFORM_ENFORCE_OPENSPEC=0` in the environment of opencode. To drop layer 1 as well, remove the `ai-platform-rules.md` entry from `instructions`.
+1. **Policies first.** `policies` are hard limits that no permission can override. A `tool.use` deny on `<tool>:<resource>` refuses the call. When the deny covers every resource, it also removes the tool from the model's toolset.
+2. **Then permissions; the last match wins.** For each agent, opencode builds one ordered list:
+   1. the agent's built-in defaults
+   2. the agent's own rules
+   3. the `permissions` in `opencode.json`
+   4. `agents.<id>.permissions`
 
-## Configuration explained (opencode.json)
+   For each call, opencode takes the **last** rule whose `action` and `resource` match. `*` matches any text, including `/`.
+3. **No matching rule means "ask".**
+
+That is why `opencode.json` starts with `{"action": "*", "resource": "*", "effect": "ask"}` and adds the exceptions after it. A rule placed before a broader rule has no effect.
+
+See the resolved rules with `opencode debug agents` and the merged configuration with `opencode debug config`.
+
+### Examples of team adjustments
+
+Add these to the user's `opencode.json`, or to the project's. opencode merges a project's `opencode.json` (in the repository) after the global one.
+
+```jsonc
+"permissions": [
+  // let the agent run the test suite and read-only git commands without asking
+  { "action": "shell", "resource": "npm test", "effect": "allow" },
+  { "action": "shell", "resource": "git status", "effect": "allow" },
+  { "action": "shell", "resource": "git diff *", "effect": "allow" },
+  // never allow force pushes, not even after a prompt
+  { "action": "shell", "resource": "git push --force*", "effect": "deny" }
+]
+```
+
+In a shell rule, a trailing ` *` also matches the bare command: `git diff *` matches both `git diff` and `git diff src/`.
+
+## Production configuration explained (opencode.json)
+
+The file is identical in `opencode/v2/linux/opencode.json` and `opencode/v2/windows/opencode.json`. Key by key:
+
+### Models and provider
 
 | Key | Value | Why |
 |---|---|---|
 | `$schema` | `https://opencode.ai/config.json` | Editor validation only |
-| `enabled_providers` | `["ai-platform"]` | Only the platform provider is usable; opencode's built-in providers and free internet models are hidden |
-| `provider.ai-platform.npm` | `@ai-sdk/openai-compatible` | LiteLLM speaks the OpenAI API |
-| `provider.ai-platform.name` | `AI Platform` | Label in `/models` and `/connect` |
-| `provider.ai-platform.options.baseURL` | `http://localhost:4000/v1` | Rewritten by the installer from `LITELLM_URL` |
-| `provider.ai-platform.options.apiKey` | `login-required` | Placeholder sent when not logged in; LiteLLM answers `401 Not logged in. Type /login in opencode to sign in with Keycloak.` After login the plugin replaces the header with the Keycloak bearer token. |
-| `provider.ai-platform.models.qwen3.5-9b` | name `Qwen3.5 9B`, `tool_call: true`, `reasoning: true`, `attachment: true`, `modalities.input: [text, image]`, `modalities.output: [text]` | Model capabilities |
-| `...limit.context` / `...limit.output` | `65536` / `8192` | Matches `OLLAMA_CONTEXT_LENGTH` and LiteLLM `max_input_tokens`; opencode compacts the conversation based on this |
-| `model`, `small_model` | `ai-platform/qwen3.5-9b` | Default model, also for titles/summaries |
-| `share` | `disabled` | No session sharing to the public opencode service |
-| `autoupdate` | `false` | No self-update from the internet |
-| `permission.webfetch`, `permission.websearch` | `deny` | Internet tools are removed from the model's toolset |
-| `lsp` | `false` | No language servers (they would be downloaded) |
-| `formatter` | `false` | No formatter downloads/execution |
-| `skills.paths` | `[~/.cache/opencode/ai-platform-skills]` (absolute) | Added by the installer; the plugin fills that folder from LiteLLM |
-| `instructions` | `[~/.config/opencode/ai-platform-rules.md]` (absolute) | Added by the installer; platform rules in every session |
-| `command.spec`, `command.specs`, `command.openspec`, `command.openspecs` | description + template (`Load the openspec skill ... for: $ARGUMENTS`) | Slash commands that start the spec-driven workflow |
+| `providers.ai-platform.name` | `AI Platform` | Label in `/models` and in the login dialogs |
+| `providers.ai-platform.package` | `@opencode/ai/providers/openai-compatible` | LiteLLM speaks the OpenAI API. The provider package is **bundled in opencode 2**, so nothing is downloaded |
+| `providers.ai-platform.settings.baseURL` | `http://localhost:4000/v1` | Rewritten by the installer from `LITELLM_URL` |
+| `providers.ai-platform.settings.apiKey` | placeholder | Sent only while not logged in. After login, opencode sends the user's Keycloak access token instead |
+| `providers.ai-platform.models.<id>` | display name, optional `capabilities`, `limit` | The model IDs must match LiteLLM's `model_name` entries |
+| `...limit.context` / `...limit.output` | per model | opencode plans compaction from these numbers. They must not be larger than what the server accepts (`max_input_tokens` in LiteLLM, the context length of the inference server) |
+| `model` | the default model | Default model for new sessions |
+| `agents.title.model` | the default model | Session titles are generated with a platform model. Otherwise opencode would look for a small model from another provider |
 
-`tui.json`: `{"plugin": ["./tui-plugins/ai-platform-login.ts"]}`. The server plugin in `plugins/` is loaded automatically from the global config directory.
+### Policies: hard limits
+
+| Entry | Why |
+|---|---|
+| `provider.use` `*` deny, then `ai-platform` allow | Only the platform provider can be used. opencode's built-in providers (OpenAI, Anthropic, free models ...) do not appear and cannot be selected. All AI traffic goes through LiteLLM, where it is authenticated, logged and budgeted per user |
+| `integration.connect` `*` deny, then `ai-platform` allow | Users cannot connect other accounts inside opencode, for example a personal GitHub Copilot or ChatGPT login. The Keycloak login of the platform is the only one |
+| `websearch.use` `*` deny | opencode's hosted web search service is switched off |
+| `tool.use` deny `webfetch:*`, `websearch:*`, `browser:*` | The model gets no internet tools. No data leaves the company through the agent, and no web content is injected into prompts. A `tool.use` policy is needed for this: a plain `permissions` deny is not enough, because opencode moves its own `webfetch`/`websearch` rules ahead of the configuration |
+
+### Permissions: what asks and what does not
+
+The ordered list described in [Permissions](#permissions-what-the-agent-may-do-without-asking):
+
+| Entry | Why |
+|---|---|
+| `*` `*` ask | The default for everything, including tools added later (MCP servers, new opencode tools). A new tool never runs silently |
+| `read`, `glob`, `grep`, `skill`, `question` allow | Exploring code and loading skills changes nothing. Prompting for each would make the agent unusable |
+| `read` `*.env`, `*.env.*` ask; `*.env.example` allow | The model sees secret files only after you agree. Their content would otherwise be sent to the model server |
+| `edit` `*` ask | The developer reviews every file change |
+| `shell` `*` ask | A command can do anything the user can, so each one is shown before it runs |
+| `external_directory` `*` ask | Files outside the project folder (home directory, `/etc`, other repositories) need explicit approval |
+| `webfetch`, `websearch`, `browser` deny | The same intent as the policies. Listing them here makes them visible in `opencode debug agents` |
+| `agents.plan.permissions`: `edit` `*` deny, `*/.opencode/plan/*` allow | Without this, the global `edit: ask` would let the plan agent edit after an approval. Plan mode stays strictly read-only, as in opencode's default |
+
+### Context compaction
+
+```json
+"compaction": { "auto": true, "background": true, "keep": { "tokens": 30000 }, "buffer": "15%" }
+```
+
+| Key | Value | Why |
+|---|---|---|
+| `auto` | `true` | When a session nears the model's context window, opencode summarizes the older part of the conversation instead of failing with "prompt is too long" |
+| `buffer` | `15%` | Compaction starts when the conversation reaches 85% of the window. That leaves room for the next answer and its tool results |
+| `keep.tokens` | `30000` | The most recent ~30k tokens (the current task, recent files and tool output) stay verbatim after compaction; only older turns are summarized. This keeps the agent on track in long sessions |
+| `background` | `true` | The summary is prepared in the background as the session nears the limit, so the developer does not wait for it. The cost: some extra tokens when a prepared summary is never used |
+
+### Other settings
+
+| Key | Value | Why |
+|---|---|---|
+| `share` | `disabled` | Sessions can never be uploaded to the public opencode share service, so code and prompts stay inside the company |
+| `update` | `disable` | opencode does not update itself. The platform team rolls out versions (online installer or `--with-binaries`), so the whole team runs the tested version |
+| `automations` | `false` | No background automations that would run the agent without a developer present |
+| `lsp` | `false` | No language servers. opencode would download them from the internet, which fails offline and is not reviewed |
+| `formatter` | `false` | No formatters are downloaded or run automatically after edits. The project's own tooling (pre-commit, CI) stays in charge |
+| `skills` | `[~/.cache/opencode/ai-platform-skills]` (absolute) | Added by the installer. The plugin fills that folder from LiteLLM |
+| `instructions` | `[~/.config/opencode/ai-platform-rules.md]` (absolute) | Added by the installer. The platform rules go into every session |
+
+### Changing the configuration for the team
+
+- Change `opencode/v2/linux/opencode.json` and `opencode/v2/windows/opencode.json` together; they must stay identical. Then have users re-run the installer. The merge keeps their own settings.
+- To add a model, add it in LiteLLM ([LITELLM.md](LITELLM.md)) and under `providers.ai-platform.models` here.
+- For one repository only, commit an `opencode.json` into the repository root. opencode merges it after the global file; for example, it can allow `npm test` without asking in that project.
+- After a change, run `python3 scripts/opencode_v2_config_test.py`. It checks the resolved rules; adapt it when the intent changes.
+
+## Sessions: how long you stay logged in
+
+opencode stays logged in across opencode restarts and PC reboots. opencode 2 stores the tokens in its database:
+
+- Linux and macOS: `~/.local/share/opencode/opencode.db`
+- Windows: `%USERPROFILE%\.local\share\opencode\opencode.db`
+
+They are in the table `credential`, under the integration `ai-platform`. The database contains the refresh token, so protect it like an SSH key.
+
+The access token lives 15 minutes. When it is about to expire, opencode refreshes it through the plugin's `refresh` method, using the offline refresh token (scope `offline_access`). With the default realm settings:
+
+| What | Lifetime | Realm setting |
+|---|---|---|
+| Access token (sent to LiteLLM) | 15 minutes, refreshed automatically | `accessTokenLifespan` = 900 |
+| opencode offline session, idle | 30 days without any use | `offlineSessionIdleTimeout` = 2592000 |
+| opencode offline session, absolute | **30 days after `/login`**, then re-login is forced | `offlineSessionMaxLifespanEnabled` = true, `offlineSessionMaxLifespan` = 2592000 |
+| `/logout` in opencode | immediate (refresh token revoked at Keycloak) | - |
+
+In short, a user logs in once a month with the default settings. Earlier re-login happens after `/logout`, an admin "sign out", a disabled account or a realm reset. Administrators change the limits in Keycloak, see [KEYCLOAK.md](KEYCLOAK.md#sessions-and-token-lifetimes).
+
+## Spec-driven development enforcement
+
+The platform makes opencode follow the `openspec` skill, which implements spec-driven development (see [SKILLS.md](SKILLS.md#the-openspec-skill-spec-driven-development)). This applies to any request to implement, add, change, refactor, migrate, design or plan a feature, module, service, API, app or platform.
+
+| Layer | Where | Effect |
+|---|---|---|
+| 1. Rules file | `~/.config/opencode/ai-platform-rules.md`, in `instructions` | Tells the model to load the `openspec` skill first and create `openspec/changes/<change-id>/` (`proposal.md`, `tasks.md`, spec deltas). Then it must stop and ask for approval, implement only after approval, and finally archive |
+| 2. Edit guard | `ctx.tool.hook("execute.before")` in `server.ts` | Refuses `edit`, `write` and `patch` on files outside an `openspec/` folder until the `openspec` skill has been loaded in the current session. The model receives the error "editing code is blocked until you load the `openspec` skill ..." and then follows the workflow |
+
+The edit guard works **in addition to** the permission prompt: even after the skill is loaded, every edit still asks the developer.
+
+The policy makes exceptions for typos, formatting, comment-only edits, a one-line bug fix with an obvious cause, and pure questions. The edit guard, however, is technical: in a session where the skill was not loaded, even such small edits are refused until the model loads the skill.
+
+Disable the edit guard with `AI_PLATFORM_ENFORCE_OPENSPEC=0` in the environment of the opencode service. To drop layer 1 as well, remove the `ai-platform-rules.md` entry from `instructions`.
 
 ## Plugin internals
 
-Both plugins are self-contained: they declare the few opencode plugin types they use locally (no import of `@opencode-ai/plugin`) and use only Node/Bun built-ins, so they work offline without any package of their own.
+`plugins/ai-platform/` is self-contained. It declares the few opencode plugin types it uses locally (no import of `@opencode/plugin`) and uses only Bun/Node built-ins, so it works offline without any package of its own.
 
-### Server plugin: ai-platform-auth.ts
+### Server plugin: server.ts
 
-Exported as `{ id: "ai-platform-auth", server }`. Configuration comes from plugin options or environment variables (see [Environment variables](#environment-variables)).
+Exported as `{ id: "ai-platform", setup(ctx) }`.
 
-**Auth method** (`auth.methods[0]`, type `oauth`, label "Login with Keycloak (browser)"):
+**Integration** (`ctx.integration`): registers the integration `ai-platform` ("AI Platform") with one OAuth method, `keycloak`:
 
-1. Generates a PKCE verifier (48 random bytes, base64url) and its S256 challenge, plus a random `state`.
-2. Builds `<issuer>/protocol/openid-connect/auth` with `client_id=opencode`, `response_type=code`, `redirect_uri=http://127.0.0.1:19876/callback`, `scope=openid profile email offline_access`, `prompt=login` (always show the login page, also right after `/logout`), `state`, `code_challenge`, `code_challenge_method=S256`.
-3. Starts a `Bun.serve` listener on `127.0.0.1:<port>` that accepts only `/callback`, rejects Keycloak errors and `state` mismatches, and shows a small "Logged in to AI Platform" page.
-4. Opens the browser itself: `xdg-open` (Linux), `open` (macOS), `rundll32 url.dll,FileProtocolHandler` (Windows, because `cmd start` would cut the URL at `&`). Failures are ignored; the URL is also returned to opencode.
-5. On callback, exchanges the code at the token endpoint (`grant_type=authorization_code` + `code_verifier`) and returns `{type: "success", access, refresh, expires}`; opencode stores it in `auth.json` (`~/.local/share/opencode/auth.json`, or `$XDG_DATA_HOME/opencode/auth.json`) under `ai-platform`.
-6. The login times out after 5 minutes; the listener stops 0.5 s after the callback.
+- **`authorize`** runs the login:
+  1. Creates a PKCE verifier with its S256 challenge, and a random `state`.
+  2. Builds the Keycloak login URL, `<issuer>/protocol/openid-connect/auth`, with `client_id=opencode`, `redirect_uri=http://127.0.0.1:19876/callback`, `scope=openid profile email offline_access` and `prompt=login` (always show the login page, also right after `/logout`).
+  3. Starts a `Bun.serve` listener on `127.0.0.1:19876`. It accepts only `/callback` and rejects a `state` mismatch.
+  4. Returns `{mode: "auto", url, callback}` to opencode. After 5 minutes the attempt is cancelled.
+  5. On callback, exchanges the code for tokens and returns the credential `{type: "oauth", access, refresh, expires, metadata: {username}}`, which opencode stores.
+- **`refresh`**: `refresh_token` grant. opencode calls it when the access token is about to expire.
+- **`revoke`**: Keycloak `/protocol/openid-connect/revoke`.
+- **`label`**: the Keycloak `preferred_username`, shown by `opencode auth list` and in the login toast.
 
-**Loader** (`auth.loader`): if a stored `oauth` credential exists, it returns a custom `fetch` for the provider that, before each request:
+opencode 2 sends the stored OAuth access token as the provider's API key (`Authorization: Bearer <token>`), so no custom `fetch` is needed.
 
-- refreshes the token when it expires in less than 30 s (`grant_type=refresh_token`), with only one refresh in flight at a time, and saves the new tokens via `client.auth.set`;
-- sets `Authorization: Bearer <access token>`.
+**Provider activation** (`ctx.provider`): opencode hides a provider whose integration is not connected. The plugin keeps `ai-platform` enabled anyway, so a logged-out user sees the models and gets LiteLLM's clear "Type /login" message instead of an empty model list.
 
-**Config hook**: on every start, syncs skills from LiteLLM (see [Skills sync](#skills-sync)).
+**Edit guard** (`ctx.tool.hook("execute.before")`): see [Spec-driven development enforcement](#spec-driven-development-enforcement).
 
-**`experimental.chat.system.transform`** and **`tool.execute.before`**: the spec-driven development enforcement (see [Spec-driven development enforcement](#spec-driven-development-enforcement)). The plugin remembers per session ID whether the `skill` tool was called with name `openspec`; edit targets are taken from `filePath` / `path` / `file_path` or from the `*** Add|Update|Delete File:` lines of a patch.
+**Skills sync** runs in the background after start-up:
 
-### TUI plugin: ai-platform-login.ts
+1. Fetches `<litellm>/.well-known/skills/index.json`.
+2. Downloads the skills that changed into `~/.cache/opencode/ai-platform-skills`. Each skill is a ZIP archive with a SHA-256 digest, which the plugin verifies before unpacking; a zip-slip guard blocks files that would land outside the skill folder.
+3. Deletes skills that LiteLLM no longer lists.
+4. Shortens each description to 160 characters (`AI_PLATFORM_SKILL_DESCRIPTION_MAX`), because every description goes into the system prompt.
+5. Calls `ctx.skill.reload()` when anything changed.
 
-Exported as `{ id: "ai-platform-login", tui }`. Registers two commands with `slashName` `login` and `logout` (category **Account**).
+If LiteLLM is unreachable, the last synced copy stays.
 
-- `/login`: calls `client.provider.oauth.authorize({providerID: "ai-platform", method: 0})` (which triggers the server plugin), shows a 15 s toast with the URL, waits for `client.provider.oauth.callback`, disposes the instance so the provider reloads with the new credential, and shows "Signed in to AI Platform as `<preferred_username>`".
-- `/logout`: reads the stored credential, POSTs the refresh token to `<issuer>/protocol/openid-connect/revoke` (`token_type_hint=refresh_token`, best effort), removes the credential with `client.auth.remove`, disposes the instance and shows "Keycloak session revoked. Type /login to sign in again."
-- On start-up without a stored credential: warning toast "Not logged in - Type /login to sign in with Keycloak before asking questions." (10 s).
+### TUI plugin: tui.ts
 
-### Skills sync
+- **`/login`** (command palette: **Login (AI Platform SSO)**):
+  1. Starts the OAuth flow through `client.integration.oauth.connect`.
+  2. Opens the browser: `xdg-open`, `open`, or `rundll32` on Windows.
+  3. Waits for the result, then shows "Signed in to AI Platform as `<user>`".
+- **`/logout`**:
+  1. Revokes each stored AI Platform refresh token **directly at Keycloak**.
+  2. Deletes the credentials through `client.credential.remove`.
+  3. Shows "Keycloak session revoked. Type /login to sign in again."
 
-On each opencode start the server plugin:
-
-1. Determines the LiteLLM base URL: plugin option `litellmUrl`, else `AI_PLATFORM_LITELLM_URL`, else the provider `baseURL` without `/v1`.
-2. Fetches `<litellm>/.well-known/skills/index.json` (5 s timeout). Entries: `{name, description, url, digest: "sha256:..."}`; names must match `^[a-z0-9][a-z0-9._-]*$`.
-3. With 16 parallel workers, skips a skill whose `<cache>/<name>/.digest` equals `<digest>|d<max>`; otherwise downloads the ZIP archive (15 s timeout), verifies the SHA-256 digest, deletes the old folder and unpacks with a built-in ZIP reader (stored and deflate entries) and a **zip-slip guard** (entries resolving outside the skill folder are skipped).
-4. **Shortens descriptions**: opencode lists every skill's name and description in the system prompt; with the original 328-skill set the full list cost about 25k tokens, and every skill added still costs prompt space. In the synced copy the `description:` front-matter value of each `SKILL.md` is cut to 160 characters at a word boundary with `…` appended. The body of `SKILL.md`, which the model reads when it loads the skill, is untouched, and LiteLLM's copy is unchanged. Configure with `AI_PLATFORM_SKILL_DESCRIPTION_MAX` (`0` disables shortening). Because the value is part of the `.digest` stamp, changing it re-syncs every skill on the next start.
-5. Deletes cached skills that are no longer in the index.
-6. If LiteLLM is unreachable, logs `skills index unavailable (...); using cached skills` and keeps the last synced copy.
-
-Cache location: `$XDG_CACHE_HOME/opencode/ai-platform-skills` or `~/.cache/opencode/ai-platform-skills` (Windows: `%USERPROFILE%\.cache\opencode\ai-platform-skills`).
-
-Check what opencode sees:
-
-```bash
-opencode debug skill | python3 -c "import json,sys; print(sum('ai-platform-skills' in s['location'] for s in json.load(sys.stdin)))"
-```
-
-Expected: `70` (the number of skills in LiteLLM).
+  The direct revoke is deliberate: in opencode 2.4.5, deleting a credential does not always call the integration's `revoke`, which would leave the Keycloak session alive.
+- **At start-up without a credential**, a warning toast: "Type /login to sign in with Keycloak before asking questions."
 
 ## Environment variables
 
 | Variable | Default | Read by | Purpose |
 |---|---|---|---|
-| `KEYCLOAK_ISSUER` | `http://localhost:8080/realms/ai-platform` | both plugins, installer message | Realm URL (plugin option `issuer`) |
-| `KEYCLOAK_CLIENT_ID` | `opencode` | both plugins | Keycloak client (option `clientId`) |
-| `KEYCLOAK_CALLBACK_PORT` | `19876` | server plugin | Loopback port (option `port`). The redirect URI must be registered in Keycloak. |
-| `AI_PLATFORM_LITELLM_URL` | provider `baseURL` without `/v1` | server plugin | Skills sync source (option `litellmUrl`) |
-| `AI_PLATFORM_ENFORCE_OPENSPEC` | `1` | server plugin | `0` disables the system-prompt rule and the edit guard |
-| `AI_PLATFORM_SKILL_DESCRIPTION_MAX` | `160` | server plugin | Max length of skill descriptions in the synced copy; `0` = keep full descriptions |
-| `LITELLM_URL` | `http://localhost:4000` | installers | Written into `opencode.json` |
-| `OPENCODE_DISABLE_MODELS_FETCH`, `OPENCODE_DISABLE_LSP_DOWNLOAD`, `OPENCODE_DISABLE_AUTOUPDATE` | unset (`1` with `--airgap` / `-Airgap`) | opencode | Offline behaviour |
-| `XDG_CONFIG_HOME`, `XDG_DATA_HOME`, `XDG_CACHE_HOME` | `~/.config`, `~/.local/share`, `~/.cache` | installers, plugins | Config, `auth.json`, skills cache locations |
+| `LITELLM_URL` | `http://localhost:4000` | installers | Provider `baseURL` and skills source, written to `opencode.json` / `settings.json` |
+| `KEYCLOAK_ISSUER` | `http://localhost:8080/realms/ai-platform` | installers (written to `settings.json`), plugin (overrides `settings.json`) | Realm URL |
+| `KEYCLOAK_CLIENT_ID` | `opencode` | plugin | Keycloak client |
+| `KEYCLOAK_CALLBACK_PORT` | `19876` | plugin | Loopback port. The redirect URI must be registered in Keycloak |
+| `AI_PLATFORM_LITELLM_URL` | `settings.json` `litellmUrl` | plugin | Skills sync source |
+| `AI_PLATFORM_ENFORCE_OPENSPEC` | `1` | plugin | `0` disables the edit guard |
+| `AI_PLATFORM_SKILL_DESCRIPTION_MAX` | `160` | plugin | Maximum length of skill descriptions in the synced copy; `0` keeps them whole |
+| `OPENCODE_DISABLE_MODELS_FETCH`, `OPENCODE_DISABLE_FREE_MODELS`, `OPENCODE_DISABLE_AUTOUPDATE` | unset (`1` with `--airgap` / `-Airgap`) | opencode | Offline behaviour: no models.dev download, no free hosted models, no update check |
+| `XDG_CONFIG_HOME`, `XDG_DATA_HOME`, `XDG_CACHE_HOME` | `~/.config`, `~/.local/share`, `~/.cache` | opencode, installers, plugin | Config, credential database, skills cache |
+
+The plugin runs inside opencode's background service, which reads these variables only when it starts. After changing one, run `opencode service restart`.
+
+## Testing
+
+| Test | What it proves |
+|---|---|
+| `BUN_BE_BUN=1 opencode scripts/opencode_v2_plugin_test.ts` | Plugin checks: integration registration, provider activation, edit guard, skills sync, a real PKCE login against Keycloak, LiteLLM accepting the token, refresh, revoke, TUI commands |
+| `python3 scripts/opencode_v2_config_test.py` | The installed configuration as opencode resolves it: reads allowed; `.env` reads ask; edits, shell commands and external directories ask; internet tools denied; plan agent read-only; policies; compaction; only platform models |
+| `./scripts/e2e_opencode_v2.sh` | All of the above, then the real TUI: a question is refused while logged out, `/login` succeeds, one question is answered, an edit shows **Permission required** and writes nothing, and `/logout` revokes the session |
+| `PWSH=pwsh ./scripts/e2e_opencode_v2_windows.sh` | The Windows scripts (`install.ps1` / `uninstall.ps1`), run with PowerShell 7 in an isolated home: upgrade over a v1 config, merge, the config test, login, one answer, and an uninstall that revokes the session and cleans up |
+| `./scripts/airgap_client_test.sh` | A container with no internet installs opencode 2 and the plugin from the air-gap bundle and runs `e2e_opencode_v2.sh`. `CLIENT=v1` tests the legacy client |
+
+See [TESTING.md](TESTING.md).
 
 ## Troubleshooting
 
-**"Not logged in. Type /login in opencode to sign in with Keycloak."** - No credential is stored, so opencode sent the `login-required` placeholder. Type `/login`. If it persists after a successful login, check that the TUI plugin is registered in `~/.config/opencode/tui.json` and the server plugin exists in `~/.config/opencode/plugins/`.
+**"Not logged in. Type /login in opencode to sign in with Keycloak."** - No credential is stored, so opencode sent the placeholder key. Type `/login`. If the message persists after a successful login, check `opencode auth list` and that `~/.config/opencode/plugins/ai-platform/` exists, then run `opencode service restart`.
 
-**"Keycloak token expired, log in again" / "Invalid Keycloak token"** - The refresh failed or the session ended (30 days after `/login`, offline session idle for 30 days, `/logout` elsewhere, admin revoked sessions, realm reset). Type `/login`. If it happens right after login, compare `KEYCLOAK_ISSUER` on the workstation with LiteLLM's `KEYCLOAK_ISSUER`.
+**`/login` is not offered, or old behaviour after an update** - The background service still runs the old plugin. Run `opencode service restart` (the installer does this when the service is running).
 
-**403 "User lacks the 'litellm-user' role in Keycloak"** - Grant the user `litellm-user` ([KEYCLOAK.md](KEYCLOAK.md#grant-or-revoke-a-role)) and log in again so the new token contains the role.
+**"Keycloak token expired, log in again" / "Invalid Keycloak token"** - The refresh failed or the session ended: 30 days after `/login`, 30 days idle, `/logout` elsewhere, sessions revoked by an admin, or a realm reset. Type `/login`. If it happens right after login, compare the issuer in `~/.config/opencode/plugins/ai-platform/settings.json` with LiteLLM's `KEYCLOAK_ISSUER`.
 
-**Browser does not open / login on a remote machine** - The redirect goes to `127.0.0.1:19876` on the machine running opencode. Over SSH, forward the port (`ssh -L 19876:127.0.0.1:19876 <host>`), open the URL from the toast in a local browser, and log in. Or use `opencode auth login -p ai-platform` and copy the URL.
+**403 "User lacks the 'litellm-user' role in Keycloak"** - Grant the user `litellm-user` ([KEYCLOAK.md](KEYCLOAK.md#grant-or-revoke-a-role)) and log in again, so the new token contains the role.
 
-**"login timed out" / port in use** - Another process (or a stuck opencode) holds port 19876. Close it, or change `KEYCLOAK_CALLBACK_PORT` and add the matching redirect URI to the `opencode` client in Keycloak.
+**Browser does not open / login on a remote machine** - The redirect goes to `127.0.0.1:19876` on the machine running opencode. Over SSH:
 
-**"prompt is longer than the context length" or endless compaction** - The context window is too small for opencode's system prompt plus the skill list. Keep `OLLAMA_CONTEXT_LENGTH=65536`, `max_input_tokens: 65536` (LiteLLM) and `limit.context: 65536` (opencode) aligned, and keep `AI_PLATFORM_SKILL_DESCRIPTION_MAX` at its default.
+1. Forward the port: `ssh -L 19876:127.0.0.1:19876 <host>`.
+2. Run `opencode auth login ai-platform` on the remote machine.
+3. Open the printed URL in a local browser and log in.
 
-**"editing code is blocked until you load the `openspec` skill"** - The spec-driven edit guard. Expected for feature work: the model should load the skill and write the proposal first. For a quick fix, ask the model to load the `openspec` skill (or use `/spec`), or start opencode with `AI_PLATFORM_ENFORCE_OPENSPEC=0`.
+**"login timed out" / port in use** - Another login attempt, or another program, holds port 19876. Wait 5 minutes or run `opencode service restart`. To use another port, set `KEYCLOAK_CALLBACK_PORT` and add the matching redirect URI to the `opencode` client in Keycloak.
 
-**Free/built-in models visible in `/models`** - `enabled_providers` is missing or contains other providers. Re-run the installer or set `"enabled_providers": ["ai-platform"]`.
+**Too many "Permission required" prompts in a project** - Allow the safe commands for that repository with an `opencode.json` in its root (see [Examples of team adjustments](#examples-of-team-adjustments)). Or choose **Always allow** for the command; it is saved for that project only.
 
-**opencode hangs on start-up offline** - opencode is trying to `npm install @opencode-ai/plugin` because `package-lock.json` is missing in `~/.config/opencode` (or `~/.opencode`). Re-run the installer with the bundle present so `node_modules`, `package.json` and `package-lock.json` are seeded. Also use `--airgap` so models fetch, LSP download and auto-update are disabled.
+**`opencode run` says "This non-interactive run cannot ask the user for permission"** - Expected: a non-interactive run cannot approve changes. Make changes in the TUI, or allow the specific action in the project's `opencode.json`.
 
-**`grep`/`glob` tools slow or trying to download** - ripgrep is not bundled. opencode's `grep`/`glob` tools want ripgrep and try to download it if missing. Install `ripgrep` from your OS package repository (or internal mirror).
+**"Blocked by configuration policy" for web fetch or search** - Expected: the agent has no internet access by design.
 
-**"Copied to clipboard" but nothing was copied (Linux)** - opencode needs `wl-copy` (Wayland) or `xclip`/`xsel` (X11); otherwise it falls back to OSC 52, which GNOME Terminal does not support. Fix: `sudo apt install wl-clipboard` (Wayland) or `sudo apt install xclip` (X11). Over SSH, use a terminal with OSC 52 support (Windows Terminal, WezTerm, kitty, iTerm2).
+**"prompt is longer than the context length" or endless compaction** - The model's `limit.context` is larger than what the server accepts. Keep it equal to LiteLLM's `max_input_tokens` and the inference server's context length. Also keep `AI_PLATFORM_SKILL_DESCRIPTION_MAX` at its default.
 
-**Skills missing or stale** - Check `curl -s <litellm>/.well-known/skills/index.json` from the workstation and look for `[ai-platform-auth] skill ...` errors in opencode's log. Delete `~/.cache/opencode/ai-platform-skills` to force a full re-sync on the next start.
+**"editing code is blocked until you load the `openspec` skill"** - The spec-driven edit guard; expected for feature work. For a quick fix, ask the model to load the `openspec` skill first, or start the service with `AI_PLATFORM_ENFORCE_OPENSPEC=0`.
+
+**Other providers or free models visible in `/models`** - The platform `policies` are missing. Re-run the installer and check `opencode debug config`.
+
+**Skills missing or stale** - From the workstation, check `curl -s <litellm>/.well-known/skills/index.json`, and look for `[ai-platform] skill ...` lines in the opencode service log. To force a full re-sync, delete `~/.cache/opencode/ai-platform-skills` and restart the service.
+
+**"Copied to clipboard" but nothing was copied (Linux)** - opencode needs `wl-copy` (Wayland) or `xclip`/`xsel` (X11). Install `wl-clipboard` or `xclip`.
 
 More: [TROUBLESHOOTING.md](TROUBLESHOOTING.md).

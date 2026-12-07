@@ -79,6 +79,6 @@ AI Platform is running.
   Open WebUI (chat)       http://localhost:3000      log in with Keycloak: admin/admin, user1/user1 ... user5/user5
   LiteLLM admin UI        http://localhost:4000/ui   admin/admin (or "Login with SSO")
   Keycloak admin console  http://localhost:8080      admin/admin (master realm)
-Clients: opencode/linux/install.sh --airgap   |   opencode\windows\install.ps1 -Airgap
+Clients: opencode/v2/linux/install.sh --airgap   |   opencode\v2\windows\install.ps1 -Airgap   (opencode 1.x: opencode/v1/...)
 Change all default passwords and secrets before real use (see .env.example and docs/INSTALLATION.md).
 EOF

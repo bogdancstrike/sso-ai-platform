@@ -185,7 +185,7 @@ The local model has no price, so cost is 0; token counts are recorded. Requests 
 1. Make the model available in Ollama (`docker compose exec ollama ollama pull <model>`, or restore weights offline).
 2. Add an entry to `model_list` in `litellm/config.yaml` (`model: ollama_chat/<model>`, `api_base: http://ollama:11434`, `model_info`).
 3. `docker compose restart litellm`.
-4. Add the model to `provider.ai-platform.models` in `opencode/linux/opencode.json` and `opencode/windows/opencode.json` and re-run the client installers. Open WebUI picks it up automatically from `/v1/models`.
+4. Add the model to `providers.ai-platform.models` in `opencode/v2/linux/opencode.json` and `opencode/v2/windows/opencode.json` (opencode 1.x: `provider.ai-platform.models` in `opencode/v1/...`) and re-run the client installers. Open WebUI picks it up automatically from `/v1/models`.
 
 ## Useful API calls
 

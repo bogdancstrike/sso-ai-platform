@@ -26,7 +26,7 @@ How to install and run the SSO AI Platform on a server and on workstations **wit
 | Internet machine | `python3 airgap/download_dependencies.py` | `airgap/dependencies/` (~2.6 GB: images, opencode binaries, plugin runtime, ECC git bundle, `SHA256SUMS`) |
 | Internet machine | `airgap/export_model.sh` | `ollama-models-qwen3.5-9b.tar.gz` (~6.6 GB, kept outside `airgap/`) |
 | Air-gapped server | `airgap/install_server.sh --model-archive <file>` | Running platform |
-| Air-gapped workstation | `opencode/linux/install.sh --airgap` or `opencode\windows\install.ps1 -Airgap` | opencode + plugins, offline settings |
+| Air-gapped workstation | `opencode/v2/linux/install.sh --airgap` or `opencode\v2\windows\install.ps1 -Airgap` | opencode 2 + plugin, offline settings |
 
 `airgap/dependencies/` is git-ignored; it is never committed.
 
@@ -41,10 +41,13 @@ The manifest `airgap/dependencies.txt` lists everything the platform needs that 
 | image | `ollama/ollama:0.40.19` (by digest) | `images/ollama-0.40.19.tar.gz` |
 | image | `ghcr.io/berriai/litellm:v1.108.0` (by digest) | `images/litellm-v1.108.0.tar.gz` |
 | image | `ghcr.io/open-webui/open-webui:main` (digest of v0.13.5) | `images/open-webui-0.13.5.tar.gz` |
-| binary | opencode v1.19.6 Linux x64 | `opencode/opencode-linux-x64.tar.gz` |
-| binary | opencode v1.19.6 Linux x64 baseline (CPUs without AVX2) | `opencode/opencode-linux-x64-baseline.tar.gz` |
-| binary | opencode v1.19.6 Windows x64 | `opencode/opencode-windows-x64.zip` |
-| npm | `@opencode-ai/plugin` 1.19.6, fully resolved `node_modules` + `package.json` + `package-lock.json` | `npm/opencode-config-node_modules.tar.gz` and `.zip` (Windows) |
+| binary | opencode 2.4.5 Linux x64 (npm `@opencode/cli-linux-x64`) | `opencode-v2/opencode-linux-x64.tgz` |
+| binary | opencode 2.4.5 Linux x64 baseline (CPUs without AVX2) | `opencode-v2/opencode-linux-x64-baseline.tgz` |
+| binary | opencode 2.4.5 Windows x64 | `opencode-v2/opencode-windows-x64.tgz` |
+| binary | opencode v1.19.6 Linux x64 (legacy client) | `opencode/opencode-linux-x64.tar.gz` |
+| binary | opencode v1.19.6 Linux x64 baseline (legacy client) | `opencode/opencode-linux-x64-baseline.tar.gz` |
+| binary | opencode v1.19.6 Windows x64 (legacy client) | `opencode/opencode-windows-x64.zip` |
+| npm | (legacy client only) `@opencode-ai/plugin` 1.19.6, fully resolved `node_modules` + `package.json` + `package-lock.json` | `npm/opencode-config-node_modules.tar.gz` and `.zip` (Windows) |
 | git | small repository built from `skills/` (`skills/ecc` + `skills/platform`, flattened to `skills/<name>/`, plus `ecc-LICENSE`, `ecc-SOURCE.txt`) - the 70 platform skills only | `git/ecc-skills.bundle` |
 | checksums | SHA-256 of every file above | `SHA256SUMS` |
 
@@ -165,41 +168,39 @@ docker compose run --rm skills-seed
 
 ## Step 6: Install the clients offline
 
-opencode v1.19.6 binaries and the plugin runtime come from the bundle. Details of every flag: [OPENCODE.md](OPENCODE.md#installation).
+The opencode 2.4.5 binary comes from the bundle; the plugin needs no packages. Details of every flag: [OPENCODE.md](OPENCODE.md#installation). For the legacy opencode 1.x client use `opencode/v1/...` instead (see [OPENCODE-V1.md](OPENCODE-V1.md)); it also seeds the npm plugin runtime.
 
 ### Linux
 
 ```bash
 cd sso-ai-platform
-LITELLM_URL=http://<server>:4000 ./opencode/linux/install.sh --airgap
+LITELLM_URL=http://<server>:4000 KEYCLOAK_ISSUER=http://<server>:8080/realms/ai-platform ./opencode/v2/linux/install.sh --airgap
 ```
 
 `--airgap` = `--with-binaries` + offline environment:
 
-- extracts `opencode-linux-x64.tar.gz` (or the `-baseline` build when `/proc/cpuinfo` has no `avx2`) to `~/.opencode/bin/opencode`;
-- seeds `node_modules`, `package.json` and `package-lock.json` from `npm/opencode-config-node_modules.tar.gz` into `~/.config/opencode` and, if it exists, `~/.opencode`;
-- writes `~/.config/opencode/airgap.env` (`OPENCODE_DISABLE_MODELS_FETCH=1`, `OPENCODE_DISABLE_LSP_DOWNLOAD=1`, `OPENCODE_DISABLE_AUTOUPDATE=1`) and adds to `~/.bashrc` a line that sources it and puts `~/.opencode/bin` on `PATH`.
+- extracts `opencode-v2/opencode-linux-x64.tgz` (or the `-baseline` build when `/proc/cpuinfo` has no `avx2`) to `~/.opencode/bin/opencode`;
+- writes `~/.config/opencode/airgap.env` (`OPENCODE_DISABLE_MODELS_FETCH=1`, `OPENCODE_DISABLE_FREE_MODELS=1`, `OPENCODE_DISABLE_AUTOUPDATE=1`) and adds to `~/.bashrc` a line that sources it and puts `~/.opencode/bin` on `PATH`.
 
-Open a new shell (or `. ~/.config/opencode/airgap.env; export PATH="$HOME/.opencode/bin:$PATH"`). For a non-localhost server also add `export KEYCLOAK_ISSUER=http://<server>:8080/realms/ai-platform` to `~/.bashrc`. Shells other than bash must source `airgap.env` themselves.
+Open a new shell (or `. ~/.config/opencode/airgap.env; export PATH="$HOME/.opencode/bin:$PATH"`). The Keycloak issuer is stored in the plugin's `settings.json`, so no shell variable is needed. Shells other than bash must source `airgap.env` themselves.
 
 ### Windows
 
 ```powershell
 cd sso-ai-platform
-powershell -ExecutionPolicy Bypass -File .\opencode\windows\install.ps1 -Airgap -LiteLLMUrl http://<server>:4000
+powershell -ExecutionPolicy Bypass -File .\opencode\v2\windows\install.ps1 -Airgap -LiteLLMUrl http://<server>:4000 -KeycloakIssuer http://<server>:8080/realms/ai-platform
 ```
 
 `-Airgap` = `-WithBinaries` + offline environment:
 
-- extracts `opencode-windows-x64.zip` to `%USERPROFILE%\.opencode\bin` and adds it to the user `PATH`;
-- seeds the plugin runtime from `npm\opencode-config-node_modules.zip` into `%USERPROFILE%\.config\opencode` and, if it exists, `%USERPROFILE%\.opencode`;
-- sets the user environment variables `OPENCODE_DISABLE_MODELS_FETCH`, `OPENCODE_DISABLE_LSP_DOWNLOAD`, `OPENCODE_DISABLE_AUTOUPDATE` to `1`.
+- extracts `opencode-v2\opencode-windows-x64.tgz` to `%USERPROFILE%\.opencode\bin` and adds it to the user `PATH`;
+- sets the user environment variables `OPENCODE_DISABLE_MODELS_FETCH`, `OPENCODE_DISABLE_FREE_MODELS`, `OPENCODE_DISABLE_AUTOUPDATE` to `1`.
 
-Open a new terminal. For a non-localhost server set `KEYCLOAK_ISSUER` as a user environment variable.
+Open a new terminal.
 
-### Why the lock file matters
+### Why the lock file matters (legacy opencode 1.x only)
 
-opencode installs `@opencode-ai/plugin` into its config directory with npm at start-up unless `package-lock.json` already covers `package.json`. Without the lock file it tries npm and **hangs** offline. The installers therefore copy all three (`node_modules`, `package.json`, `package-lock.json`). If the existing `package.json` has other dependencies, the installer seeds `node_modules` but leaves the lock file untouched and prints a `note`; resolve such extra dependencies manually.
+opencode 2 bundles everything the platform plugin needs, so this section only applies to `opencode/v1`. opencode 1.x installs `@opencode-ai/plugin` into its config directory with npm at start-up unless `package-lock.json` already covers `package.json`. Without the lock file it tries npm and **hangs** offline. The installers therefore copy all three (`node_modules`, `package.json`, `package-lock.json`). If the existing `package.json` has other dependencies, the installer seeds `node_modules` but leaves the lock file untouched and prints a `note`; resolve such extra dependencies manually.
 
 ## How each component stays offline
 
@@ -211,7 +212,7 @@ opencode installs `@opencode-ai/plugin` into its config directory with npm at st
 | Open WebUI | `OFFLINE_MODE=true`, `HF_HUB_OFFLINE=1` (no Hugging Face downloads, no update checks), `ENABLE_OLLAMA_API=false` |
 | Keycloak | Realm and theme from the repository; the theme uses no external fonts or CDNs |
 | Skills | Seeded from `skills/ecc` and `skills/platform`; clients receive them from LiteLLM. Marketplace entries reference `ECC_GIT_URL` (internal mirror) |
-| opencode | `enabled_providers: ["ai-platform"]` (no built-in providers), `autoupdate: false`, `share: "disabled"`, `lsp: false`, `formatter: false`, `webfetch`/`websearch` denied, `OPENCODE_DISABLE_*` variables, plugin runtime with lock file, plugins without package dependencies |
+| opencode | Policies allow only the `ai-platform` provider and integration and remove the `webfetch`/`websearch`/`browser` tools; `update: "disable"`, `share: "disabled"`, `automations: false`, `lsp: false`, `formatter: false`; bundled OpenAI-compatible provider (no npm); `OPENCODE_DISABLE_*` variables; plugin without package dependencies |
 | opencode skills | Synced from LiteLLM; if LiteLLM is unreachable the last cached copy is used |
 | Test and helper scripts | Python standard library only |
 

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <svg viewBox="0 0 1280 680" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="airgap-title airgap-desc">
       <title id="airgap-title">Air-gapped deployment</title>
-      <desc id="airgap-desc">Air-gap procedure: an internet machine downloads pinned images, opencode binaries, the plugin runtime and the curated skills git bundle into airgap/dependencies (~6.1 GB); export_model.sh archives the model weights separately; install_server.sh verifies, loads, imports the model, starts the platform and waits for skills-seed before offline clients are installed.</desc>
+      <desc id="airgap-desc">Air-gap procedure: an internet machine downloads pinned images, opencode binaries and the curated skills git bundle into airgap/dependencies (~6.1 GB); export_model.sh archives the model weights separately; install_server.sh verifies, loads, imports the model, starts the platform and waits for skills-seed before offline clients are installed.</desc>
       <defs>
 <style>@import url('https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&amp;family=Geist:wght@400;500;600&amp;family=Geist+Mono:wght@400;500;600&amp;display=swap');</style>
 <marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#A3ABBF"/></marker>
@@ -45,8 +45,8 @@
 <text x="68" y="351" fill="#A3ABBF" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="start">  keycloak 26.4 · postgres 17-alpine</text>
 <text x="68" y="364" fill="#A3ABBF" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="start">  ollama 0.40.19 · litellm v1.108.0</text>
 <text x="68" y="377" fill="#A3ABBF" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="start">  open-webui 0.13.5</text>
-<text x="68" y="390" fill="#E9ECF4" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="start">opencode/  linux + windows binaries</text>
-<text x="68" y="403" fill="#E9ECF4" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="start">npm/  plugin runtime node_modules</text>
+<text x="68" y="390" fill="#E9ECF4" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="start">opencode-v2/  opencode 2 linux + windows</text>
+<text x="68" y="403" fill="#E9ECF4" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="start">opencode/ + npm/  legacy opencode 1.x</text>
 <text x="68" y="416" fill="#E9ECF4" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="start">git/  ecc-skills.bundle (~0.4 MB)</text>
 <text x="68" y="429" fill="#E9ECF4" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="start">SHA256SUMS</text>
 <rect x="56" y="504" width="312" height="56" rx="6" fill="#0B0D12"/>
@@ -92,23 +92,23 @@
 <rect x="952" y="104" width="52" height="12" rx="2" fill="none" stroke="#a3abbf" stroke-opacity="0.5" stroke-width="0.8"/>
 <text x="978.0" y="113" fill="#A3ABBF" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">--AIRGAP</text>
 <text x="1084.0" y="142" fill="#E9ECF4" font-size="12" font-family="'Geist', system-ui, sans-serif" text-anchor="middle" font-weight="600">Offline mode</text>
-<text x="1084.0" y="158" fill="#A3ABBF" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">opencode binaries from bundle</text>
-<text x="1084.0" y="170" fill="#A3ABBF" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">plugin runtime from npm/ bundle</text>
+<text x="1084.0" y="158" fill="#A3ABBF" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">opencode 2 binary from bundle</text>
+<text x="1084.0" y="170" fill="#A3ABBF" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">plugin: no packages needed</text>
 <text x="1084.0" y="184" fill="#A3ABBF" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">OPENCODE_DISABLE_* env</text>
-<text x="1084.0" y="196" fill="#A3ABBF" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">webfetch · websearch: deny</text>
+<text x="1084.0" y="196" fill="#A3ABBF" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">internet tools: policy deny</text>
 <text x="1084.0" y="210" fill="#A3ABBF" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">ripgrep: not bundled</text>
 <rect x="944" y="304" width="280" height="72" rx="6" fill="#0B0D12"/>
 <rect x="944" y="304" width="280" height="72" rx="6" fill="#a3abbf" fill-opacity="0.1" stroke="#6E768A" stroke-width="1"/>
 <rect x="952" y="312" width="36" height="12" rx="2" fill="none" stroke="#a3abbf" stroke-opacity="0.5" stroke-width="0.8"/>
 <text x="970.0" y="321" fill="#A3ABBF" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">LINUX</text>
 <text x="1084.0" y="338" fill="#E9ECF4" font-size="12" font-family="'Geist', system-ui, sans-serif" text-anchor="middle" font-weight="600">opencode · Linux</text>
-<text x="1084.0" y="354" fill="#A3ABBF" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">opencode/linux/install.sh --airgap</text>
+<text x="1084.0" y="354" fill="#A3ABBF" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">opencode/v2/linux/install.sh --airgap</text>
 <rect x="944" y="408" width="280" height="72" rx="6" fill="#0B0D12"/>
 <rect x="944" y="408" width="280" height="72" rx="6" fill="#a3abbf" fill-opacity="0.1" stroke="#6E768A" stroke-width="1"/>
 <rect x="952" y="416" width="28" height="12" rx="2" fill="none" stroke="#a3abbf" stroke-opacity="0.5" stroke-width="0.8"/>
 <text x="966.0" y="425" fill="#A3ABBF" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">WIN</text>
 <text x="1084.0" y="442" fill="#E9ECF4" font-size="12" font-family="'Geist', system-ui, sans-serif" text-anchor="middle" font-weight="600">opencode · Windows</text>
-<text x="1084.0" y="458" fill="#A3ABBF" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">opencode/windows/install.ps1 -Airgap</text>
+<text x="1084.0" y="458" fill="#A3ABBF" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">opencode/v2/windows/install.ps1 -Airgap</text>
 <line x1="40" y1="624" x2="1240" y2="624" stroke="#e9ecf4" stroke-opacity="0.1" stroke-width="0.8"/>
 <text x="40" y="644" fill="#A3ABBF" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="start" letter-spacing="0.14em">LEGEND</text>
 <rect x="116" y="634" width="24" height="12" rx="2" fill="#7c6cf2" fill-opacity="0.12" stroke="#7C6CF2" stroke-width="1"/>

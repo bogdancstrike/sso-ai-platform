@@ -150,29 +150,49 @@ Force a round: `docker compose run --rm -e SYNC_INTERVAL=0 skills-sync`.
 
 **Symptom:** answer "Not logged in. Type /login in opencode to sign in with Keycloak."
 
-**Cause:** no stored credential, so the placeholder key `login-required` was sent. **Fix:** `/login` (or `opencode auth login -p ai-platform`).
+**Cause:** no stored credential, so the placeholder API key was sent. **Fix:** `/login` (or `opencode auth login ai-platform`; opencode 1.x: `opencode auth login -p ai-platform`). If it persists after login: `opencode service restart`.
 
 ### Token expired or invalid
 
 **Symptom:** "Keycloak token expired, log in again" or "Invalid Keycloak token: ...".
 
-**Cause:** the refresh failed - the offline session ended (30 days after `/login`, or 30 days idle), `/logout`, admin ended the sessions, user disabled, realm reset, or the workstation's `KEYCLOAK_ISSUER` points elsewhere. **Fix:** `/login`.
+**Cause:** the refresh failed - the offline session ended (30 days after `/login`, or 30 days idle), `/logout`, admin ended the sessions, user disabled, realm reset, or the issuer in `~/.config/opencode/plugins/ai-platform/settings.json` (opencode 1.x: `KEYCLOAK_ISSUER`) points elsewhere. **Fix:** `/login`.
 
 ### Code edits blocked by the openspec guard
 
 **Symptom:** a tool error "AI Platform policy (spec-driven development): editing code is blocked until you load the `openspec` skill ...".
 
-**Cause:** intended. The plugin refuses `edit`/`write`/`patch`/`apply_patch`/`multiedit` outside `openspec/` until the `openspec` skill was loaded in the session.
+**Cause:** intended. The plugin refuses `edit`/`write`/`patch` outside `openspec/` until the `openspec` skill was loaded in the session.
 
-**Fix:** let the model load the skill and write the proposal (or use `/spec <request>`). To switch the guard off for a session: start opencode with `AI_PLATFORM_ENFORCE_OPENSPEC=0`.
+**Fix:** let the model load the skill and write the proposal. To switch the guard off: start the opencode service with `AI_PLATFORM_ENFORCE_OPENSPEC=0` (`opencode service restart` after setting it).
+
+### Permission required for every edit or command
+
+**Symptom:** opencode asks before each file change or shell command; `opencode run` reports "This non-interactive run cannot ask the user for permission".
+
+**Cause:** intended. The production configuration allows reads only; edits, commands and files outside the project ask. See [OPENCODE.md](OPENCODE.md#permissions-what-the-agent-may-do-without-asking).
+
+**Fix:** answer the prompt (**Always allow** saves the rule for that project), or allow specific safe commands in the repository's own `opencode.json`.
+
+### Web fetch or search blocked
+
+**Symptom:** "Blocked by configuration policy".
+
+**Cause:** intended. `tool.use` policies remove the internet tools.
+
+### Stale plugin after an update (opencode 2)
+
+**Symptom:** `/login` missing or old behaviour after re-running the installer.
+
+**Cause:** the shared opencode background service still runs the old plugin. **Fix:** `opencode service restart`.
 
 ### Free models visible
 
 **Symptom:** `/models` lists opencode's built-in models (for example "Big Pickle" or other free models).
 
-**Cause:** `enabled_providers` is missing from `~/.config/opencode/opencode.json` or contains other providers.
+**Cause:** opencode 2: the `provider.use` policies are missing from `~/.config/opencode/opencode.json`. opencode 1.x: `enabled_providers` is missing or contains other providers.
 
-**Fix:** `"enabled_providers": ["ai-platform"]` (re-run the installer on a clean config, or edit the file).
+**Fix:** re-run the installer (`opencode/v2/...` or `opencode/v1/...`) and check `opencode debug config`.
 
 ### opencode hangs on start-up offline
 

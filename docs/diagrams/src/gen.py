@@ -211,7 +211,7 @@ def architecture():
     # nodes
     b.append(node(40, 72, 200, 72, "user", "USER", "Browser", ["chat · admin · login"]))
     b.append(node(40, 272, 200, 96, "focal", "IDP", "Keycloak", ["realm ai-platform", ":8080 · login theme", "OIDC · PKCE S256"]))
-    b.append(node(40, 496, 200, 112, "user", "CLI", "opencode", ["Linux · Windows", "ai-platform-auth", "ai-platform-login", "/login · /logout"]))
+    b.append(node(40, 496, 200, 112, "user", "CLI", "opencode", ["Linux · Windows", "opencode 2", "plugin ai-platform", "/login · /logout"]))
     b.append(node(320, 72, 200, 72, "svc", "UI", "Open WebUI", [":3000 · chat UI"]))
     b.append(node(320, 296, 200, 80, "store", "DB", "Postgres 17", ["db keycloak · db litellm"]))
     b.append(node(600, 448, 256, 160, "focal", "GATEWAY", "LiteLLM OSS", [
@@ -237,7 +237,7 @@ def auth_flows():
     # lanes
     for y in (56, 224, 352, 532):
         b.append(f'<line x1="40" y1="{y}" x2="912" y2="{y}" stroke="{rgba(INK,0.10)}" stroke-width="0.8"/>')
-    lanes = [(84, "A · TERMINAL", "opencode /login", ["plugin", "ai-platform-auth"]),
+    lanes = [(84, "A · TERMINAL", "opencode /login", ["plugin", "ai-platform"]),
              (252, "B · BROWSER", "Open WebUI", [":3000"]),
              (380, "C · BROWSER", "LiteLLM admin UI", [":4000/ui"])]
     for y, eb, name, subs in lanes:
@@ -267,15 +267,15 @@ def auth_flows():
     b.append(label(724, 390, "UI SESSION"))
     b.append(label(844, 470, "UI SESSION"))
     # annotation under lane A
-    b.append(text(192, 196, "scope = openid profile email offline_access  ·  tokens kept in opencode auth.json, refreshed when < 30 s from expiry",
+    b.append(text(192, 196, "scope = openid profile email offline_access  ·  tokens kept in opencode.db, refreshed by opencode before expiry",
                   11, MUTED, SANS, anchor="start"))
     # lane A nodes
     A = [("svc", "PLUGIN", "/login", ["loopback", "127.0.0.1:19876"]),
          ("kc", "KC", "Authorize", ["PKCE S256", "prompt=login"]),
          ("kc", "KC", "User login", ["Keycloak page"]),
          ("kc", "KC", "Code → tokens", ["redirect ?code", "POST /token"]),
-         ("store", "FILE", "auth.json", ["access +", "refresh token"]),
-         ("svc", "REQ", "Model call", ["refresh <30 s", "Bearer <token>"])]
+         ("store", "FILE", "opencode.db", ["access +", "refresh token"]),
+         ("svc", "REQ", "Model call", ["auto refresh", "Bearer <token>"])]
     for x, (k, t, n, l) in zip(xs, A):
         b.append(node(x, 84, 104, 80, k, t, n, l))
     B = [("svc", "UI", "Sign in", ["/oauth/oidc/login"]),
@@ -332,7 +332,7 @@ def skills_pipeline():
     b.append(node(440, 304, 208, 96, "svc", "UI", "Claude Code marketplace", ["/claude-code/plugins", "LiteLLM UI → Skills page"]))
     b.append(node(688, 112, 192, 80, "focal", "PUBLIC", "Skills index", ["/.well-known/skills/", "index.json · zip + sha256"]))
     b.append(node(440, 488, 208, 72, "ext", "GIT", "ECC git mirror", ["ECC_GIT_URL (internal)"]))
-    b.append(node(944, 100, 136, 104, "svc", "PLUGIN", "ai-platform-auth", ["sha256 digest check", "desc ≤ 160 chars"], name_size=12))
+    b.append(node(944, 100, 136, 104, "svc", "PLUGIN", "ai-platform", ["sha256 digest check", "desc ≤ 160 chars"], name_size=12))
     b.append(node(1104, 100, 136, 104, "store", "DIR", "Local skills", ["~/.cache/opencode/", "ai-platform-skills", "→ skills.paths"]))
     b.append(node(944, 320, 136, 80, "job", "SVC", "skills-sync", ["mirror service", "create/update/del"]))
     b.append(node(1104, 320, 136, 80, "store", "UI", "Open WebUI skills", ["public read", "tag: litellm"]))
@@ -372,8 +372,8 @@ def airgap():
         "\u00a0\u00a0keycloak 26.4 · postgres 17-alpine",
         "\u00a0\u00a0ollama 0.40.19 · litellm v1.108.0",
         "\u00a0\u00a0open-webui 0.13.5",
-        ("opencode/  linux + windows binaries", INK),
-        ("npm/  plugin runtime node_modules", INK),
+        ("opencode-v2/  opencode 2 linux + windows", INK),
+        ("opencode/ + npm/  legacy opencode 1.x", INK),
         ("git/  ecc-skills.bundle (~0.4 MB)", INK),
         ("SHA256SUMS", INK)], align="start"))
     b.append(node(56, 504, 312, 56, "job", None, "airgap/export_model.sh", ["qwen3.5:9b → archive outside airgap/"]))
@@ -384,15 +384,15 @@ def airgap():
     b.append(node(496, 404, 352, 56, "svc", "4", "Start the platform", ["docker compose up -d --wait"]))
     b.append(node(496, 480, 352, 56, "svc", "5", "Wait for skills-seed", ["69 skills loaded into LiteLLM"]))
     b.append(node(944, 96, 280, 152, "store", "--AIRGAP", "Offline mode", [
-        "opencode binaries from bundle", "plugin runtime from npm/ bundle", "OPENCODE_DISABLE_* env",
-        "webfetch · websearch: deny", "ripgrep: not bundled"]))
-    b.append(node(944, 304, 280, 72, "user", "LINUX", "opencode · Linux", ["opencode/linux/install.sh --airgap"]))
-    b.append(node(944, 408, 280, 72, "user", "WIN", "opencode · Windows", ["opencode/windows/install.ps1 -Airgap"]))
+        "opencode 2 binary from bundle", "plugin: no packages needed", "OPENCODE_DISABLE_* env",
+        "internet tools: policy deny", "ripgrep: not bundled"]))
+    b.append(node(944, 304, 280, 72, "user", "LINUX", "opencode · Linux", ["opencode/v2/linux/install.sh --airgap"]))
+    b.append(node(944, 408, 280, 72, "user", "WIN", "opencode · Windows", ["opencode/v2/windows/install.ps1 -Airgap"]))
     b.append(legend(640, W, [
         ("box", "focal", "Key artifact / step"), ("box", "job", "Out of band"),
         ("line", (ACCENT, False), "Physical transfer"), ("line", (MUTED, True), "Separate transfer (model)"), ("line", (MUTED, False), "Next step")]))
     return page("airgap", "Air-gap · SSO AI Platform", "Air-gapped deployment",
-                "Air-gap procedure: an internet machine downloads pinned images, opencode binaries, the plugin runtime and the curated skills git bundle into airgap/dependencies (~6.1 GB); export_model.sh archives the model weights separately; install_server.sh verifies, loads, imports the model, starts the platform and waits for skills-seed before offline clients are installed.",
+                "Air-gap procedure: an internet machine downloads pinned images, opencode binaries and the curated skills git bundle into airgap/dependencies (~6.1 GB); export_model.sh archives the model weights separately; install_server.sh verifies, loads, imports the model, starts the platform and waits for skills-seed before offline clients are installed.",
                 W, H, "\n".join(b))
 
 OUT.mkdir(parents=True, exist_ok=True)

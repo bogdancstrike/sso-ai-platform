@@ -17,7 +17,7 @@
 <text x="40" y="100" fill="#A3ABBF" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="start" letter-spacing="0.14em">A · TERMINAL</text>
 <text x="40" y="120" fill="#E9ECF4" font-size="12" font-family="'Geist', system-ui, sans-serif" text-anchor="start" font-weight="600">opencode /login</text>
 <text x="40" y="136" fill="#A3ABBF" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="start">plugin</text>
-<text x="40" y="149" fill="#A3ABBF" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="start">ai-platform-auth</text>
+<text x="40" y="149" fill="#A3ABBF" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="start">ai-platform</text>
 <text x="40" y="268" fill="#A3ABBF" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="start" letter-spacing="0.14em">B · BROWSER</text>
 <text x="40" y="288" fill="#E9ECF4" font-size="12" font-family="'Geist', system-ui, sans-serif" text-anchor="start" font-weight="600">Open WebUI</text>
 <text x="40" y="304" fill="#A3ABBF" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="start">:3000</text>
@@ -43,7 +43,7 @@
 <path d="M 1096,224 L 1136,224" fill="none" stroke="#7C6CF2" stroke-width="1.4" marker-end="url(#arrow-accent)"/>
 <rect x="692.0" y="381" width="64" height="12" rx="2" fill="#0B0D12"/><text x="724" y="390" fill="#A3ABBF" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">UI SESSION</text>
 <rect x="812.0" y="461" width="64" height="12" rx="2" fill="#0B0D12"/><text x="844" y="470" fill="#A3ABBF" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">UI SESSION</text>
-<text x="192" y="196" fill="#A3ABBF" font-size="11" font-family="'Geist', system-ui, sans-serif" text-anchor="start">scope = openid profile email offline_access  ·  tokens kept in opencode auth.json, refreshed when &lt; 30 s from expiry</text>
+<text x="192" y="196" fill="#A3ABBF" font-size="11" font-family="'Geist', system-ui, sans-serif" text-anchor="start">scope = openid profile email offline_access  ·  tokens kept in opencode.db, refreshed by opencode before expiry</text>
 <rect x="192" y="84" width="104" height="80" rx="6" fill="#0B0D12"/>
 <rect x="192" y="84" width="104" height="80" rx="6" fill="#e9ecf4" fill-opacity="0.04" stroke="#e9ecf4" stroke-opacity="0.55" stroke-width="1"/>
 <rect x="200" y="92" width="40" height="12" rx="2" fill="none" stroke="#a3abbf" stroke-opacity="0.5" stroke-width="0.8"/>
@@ -75,7 +75,7 @@
 <rect x="672" y="84" width="104" height="80" rx="6" fill="#e9ecf4" fill-opacity="0.06" stroke="#A3ABBF" stroke-width="1"/>
 <rect x="680" y="92" width="32" height="12" rx="2" fill="none" stroke="#a3abbf" stroke-opacity="0.5" stroke-width="0.8"/>
 <text x="696.0" y="101" fill="#A3ABBF" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">FILE</text>
-<text x="724.0" y="118" fill="#E9ECF4" font-size="12" font-family="'Geist', system-ui, sans-serif" text-anchor="middle" font-weight="600">auth.json</text>
+<text x="724.0" y="118" fill="#E9ECF4" font-size="12" font-family="'Geist', system-ui, sans-serif" text-anchor="middle" font-weight="600">opencode.db</text>
 <text x="724.0" y="134" fill="#A3ABBF" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">access +</text>
 <text x="724.0" y="147" fill="#A3ABBF" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">refresh token</text>
 <rect x="792" y="84" width="104" height="80" rx="6" fill="#0B0D12"/>
@@ -83,7 +83,7 @@
 <rect x="800" y="92" width="28" height="12" rx="2" fill="none" stroke="#a3abbf" stroke-opacity="0.5" stroke-width="0.8"/>
 <text x="814.0" y="101" fill="#A3ABBF" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">REQ</text>
 <text x="844.0" y="118" fill="#E9ECF4" font-size="12" font-family="'Geist', system-ui, sans-serif" text-anchor="middle" font-weight="600">Model call</text>
-<text x="844.0" y="134" fill="#A3ABBF" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">refresh &lt;30 s</text>
+<text x="844.0" y="134" fill="#A3ABBF" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">auto refresh</text>
 <text x="844.0" y="147" fill="#A3ABBF" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">Bearer &lt;token&gt;</text>
 <rect x="192" y="248" width="128" height="80" rx="6" fill="#0B0D12"/>
 <rect x="192" y="248" width="128" height="80" rx="6" fill="#e9ecf4" fill-opacity="0.04" stroke="#e9ecf4" stroke-opacity="0.55" stroke-width="1"/>

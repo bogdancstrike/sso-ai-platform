@@ -32,7 +32,7 @@ This document describes the components of the SSO AI Platform, how they authenti
 | `skills-seed` | One-shot: uploads `skills/ecc` and `skills/platform` into LiteLLM (re-uploading changed skills), registers the marketplace entries and, with `--prune`, deletes skills no longer in the folders (`scripts/seed_skills.py`). | none |
 | `skills-sync` | Loop (every `SKILLS_SYNC_INTERVAL`, default 300 s): mirrors LiteLLM's skills into Open WebUI (`scripts/sync_skills_openwebui.py`). Host networking. | none |
 | `open-webui` | Browser chat. Keycloak-only login, forwards the user's Keycloak access token to LiteLLM. | Volume `ai-platform_openwebui` |
-| opencode (client) | Terminal coding agent on the developer workstation, with the server plugin `ai-platform-auth.ts` and TUI plugin `ai-platform-login.ts`. | `~/.local/share/opencode/auth.json`, `~/.cache/opencode/ai-platform-skills` |
+| opencode (client) | Terminal coding agent (opencode 2.4.5) on the developer workstation, with the platform plugin `plugins/ai-platform/` (`server.ts`, `tui.ts`). | `~/.local/share/opencode/opencode.db` (credentials), `~/.cache/opencode/ai-platform-skills` |
 
 Host-exposed ports: `8080` (Keycloak), `4000` (LiteLLM), `3000` (Open WebUI, container port 8080). Postgres, Ollama and the Keycloak management port `9000` (used by the health check) are reachable only on the compose network.
 
@@ -66,49 +66,46 @@ For a multi-machine deployment, `localhost` must be replaced by the real hostnam
 
 ### opencode: /login (authorization code + PKCE) and refresh
 
-The `opencode` Keycloak client is public (no secret), enforces PKCE `S256` and allows the loopback redirect `http://127.0.0.1:19876/callback`. The server plugin `plugins/ai-platform-auth.ts` implements the flow; the TUI plugin `tui-plugins/ai-platform-login.ts` provides `/login` and `/logout`.
+The `opencode` Keycloak client is public (no secret), enforces PKCE `S256` and allows the loopback redirect `http://127.0.0.1:19876/callback`. In opencode 2, the plugin `plugins/ai-platform/server.ts` registers the login as an **integration** OAuth method (`authorize`, `refresh`, `revoke`), and `plugins/ai-platform/tui.ts` provides `/login` and `/logout`. Both run in opencode's shared background service. opencode 1.x used `ai-platform-auth.ts` / `ai-platform-login.ts` with the same Keycloak flow ([OPENCODE-V1.md](OPENCODE-V1.md)).
 
 ```mermaid
 sequenceDiagram
     autonumber
     actor U as User
-    participant TUI as opencode TUI<br/>(ai-platform-login.ts)
-    participant SP as opencode server<br/>(ai-platform-auth.ts)
+    participant TUI as opencode TUI<br/>(tui.ts)
+    participant SV as opencode service<br/>(server.ts)
     participant B as Browser
     participant KC as Keycloak
     participant LL as LiteLLM
 
     U->>TUI: /login
-    TUI->>SP: provider.oauth.authorize(ai-platform)
-    SP->>SP: generate PKCE verifier/challenge + state,<br/>start loopback server 127.0.0.1:19876
-    SP->>B: open /auth?client_id=opencode&code_challenge=...&<br/>scope=openid profile email offline_access&prompt=login
-    TUI-->>U: toast "Complete the login in your browser" (+ URL)
+    TUI->>SV: integration.oauth.connect(ai-platform, keycloak)
+    SV->>SV: authorize(): PKCE verifier/challenge + state,<br/>loopback server 127.0.0.1:19876
+    TUI->>B: open /auth?client_id=opencode&code_challenge=...&<br/>scope=openid profile email offline_access&prompt=login
     B->>KC: login form (ai-platform theme)
     U->>KC: username / password (+ remember me)
     KC-->>B: 302 http://127.0.0.1:19876/callback?code&state
-    B->>SP: GET /callback (state checked)
-    SP->>KC: POST /token grant_type=authorization_code + code_verifier
-    KC-->>SP: access token (15 min) + offline refresh token
-    SP->>SP: store {type: oauth, access, refresh, expires} in auth.json
+    B->>SV: GET /callback (state checked)
+    SV->>KC: POST /token grant_type=authorization_code + code_verifier
+    KC-->>SV: access token (15 min) + offline refresh token
+    SV->>SV: store credential {type: oauth, access, refresh, expires}<br/>in opencode.db
     TUI-->>U: toast "Signed in to AI Platform as <user>"
 
-    Note over SP,LL: every model request
-    SP->>SP: expires - 30 s < now ?
-    alt token about to expire
-        SP->>KC: POST /token grant_type=refresh_token
-        KC-->>SP: new access + refresh token
-        SP->>SP: update auth.json (one refresh at a time)
+    Note over SV,LL: every model request
+    alt access token about to expire
+        SV->>KC: refresh(): POST /token grant_type=refresh_token
+        KC-->>SV: new access + refresh token
     end
-    SP->>LL: POST /v1/chat/completions<br/>Authorization: Bearer <access token>
-    LL-->>SP: response (user_id = preferred_username)
+    SV->>LL: POST /v1/chat/completions<br/>Authorization: Bearer <access token>
+    LL-->>SV: response (user_id = preferred_username)
 
     Note over U,KC: /logout
     U->>TUI: /logout
     TUI->>KC: POST /revoke token=<refresh>, token_type_hint=refresh_token
-    TUI->>TUI: remove credential from auth.json
+    TUI->>SV: credential.remove
 ```
 
-When no credential is stored, opencode sends the placeholder API key `login-required` from `opencode.json`. LiteLLM's hook answers `401 Not logged in. Type /login in opencode to sign in with Keycloak.`, which opencode shows in the chat.
+When no credential is stored, opencode sends the placeholder API key from `opencode.json`. LiteLLM's hook answers `401 Not logged in. Type /login in opencode to sign in with Keycloak.`, which opencode shows in the chat.
 
 ### Open WebUI: OIDC login and token forwarding
 
@@ -274,6 +271,6 @@ LiteLLM is the only source of skills for the clients. `skills-seed` loads `skill
 
 **Self-contained opencode plugins.** Both plugins declare the few opencode types they use locally instead of importing `@opencode-ai/plugin`, and use only Node/Bun built-ins (including a minimal ZIP reader). They have no package dependency of their own.
 
-**Spec-driven development enforced in opencode.** A rules file (`instructions`), a system-prompt hook and an edit guard (`tool.execute.before`) make the model load the `openspec` skill and write a proposal, spec deltas and tasks under `openspec/` before editing code, so changes are reviewed as specifications first. See [OPENCODE.md](OPENCODE.md#spec-driven-development-enforcement).
+**Spec-driven development enforced in opencode.** A rules file (`instructions`) and an edit guard (a tool `execute.before` hook) make the model load the `openspec` skill and write a proposal, spec deltas and tasks under `openspec/` before editing code, so changes are reviewed as specifications first. See [OPENCODE.md](OPENCODE.md#spec-driven-development-enforcement).
 
-**Locked-down opencode.** `enabled_providers: ["ai-platform"]` hides opencode's built-in (internet) providers and free models, `webfetch`/`websearch` are denied, `share` is disabled and `autoupdate` is off, so the client never talks to anything other than the platform.
+**Locked-down opencode.** Policies allow only the `ai-platform` provider and integration and remove the `webfetch`/`websearch`/`browser` tools; `share` is disabled, updates and automations are off, so the client never talks to anything other than the platform. Reads are allowed, but every edit, shell command and access outside the project asks the developer first. See [OPENCODE.md](OPENCODE.md#production-configuration-explained-opencodejson).

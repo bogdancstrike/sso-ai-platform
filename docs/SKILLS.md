@@ -60,7 +60,7 @@ openspec/
 
 Workflow: context (read `project.md`, existing specs and active changes; ask at most 3 questions) -> proposal, spec deltas and tasks under `openspec/changes/<change-id>/` -> **stop and ask the user to approve** -> implement the tasks -> archive the change into `openspec/specs/`. It applies to new capabilities, behaviour changes, refactors/migrations, design work and removals; not to typos, formatting, comment-only edits, a one-line bug fix or pure questions.
 
-In opencode the workflow is **enforced** (rules file in `instructions`, a system-prompt hook, and an edit guard that blocks code edits outside `openspec/` until the skill is loaded) and can be started with `/spec`, `/specs`, `/openspec` or `/openspecs`; see [OPENCODE.md](OPENCODE.md#spec-driven-development-enforcement). In Open WebUI it is available as a regular skill.
+In opencode the workflow is **enforced** (rules file in `instructions` and an edit guard that blocks code edits outside `openspec/` until the skill is loaded); see [OPENCODE.md](OPENCODE.md#spec-driven-development-enforcement). In Open WebUI it is available as a regular skill.
 
 ## Pipeline
 
@@ -75,7 +75,7 @@ flowchart LR
     end
     UI["LiteLLM admin UI<br/>Skills page"]
     GIT["ECC_GIT_URL<br/>(internal mirror of<br/>ecc-skills.bundle)"]
-    OC["opencode plugin<br/>ai-platform-auth.ts<br/>(on every start)"]
+    OC["opencode plugin<br/>ai-platform/server.ts<br/>(on every start)"]
     CACHE["~/.cache/opencode/<br/>ai-platform-skills"]
     SYNC["skills-sync<br/>sync_skills_openwebui.py<br/>(every 300 s)"]
     OW["Open WebUI<br/>Workspace -> Skills<br/>(tag litellm, public read)"]
@@ -158,7 +158,7 @@ The same index is served at `/.well-known/agent-skills/index.json`. Only store s
 
 ## Stage 4a: opencode plugin sync
 
-On every opencode start, `ai-platform-auth.ts` downloads the index, fetches new or changed archives (digest check), verifies SHA-256, unpacks them with a zip-slip guard into `~/.cache/opencode/ai-platform-skills/<name>/`, removes skills no longer listed, and falls back to the cached copy when LiteLLM is unreachable. The installer registers that folder in `opencode.json` `skills.paths`.
+On every start of the opencode service, the plugin (`plugins/ai-platform/server.ts`; opencode 1.x: `ai-platform-auth.ts`) downloads the index, fetches new or changed archives (digest check), verifies SHA-256, unpacks them with a zip-slip guard into `~/.cache/opencode/ai-platform-skills/<name>/`, removes skills no longer listed, reloads opencode's skill list when anything changed, and falls back to the cached copy when LiteLLM is unreachable. The installer registers that folder in `opencode.json` `skills` (opencode 1.x: `skills.paths`).
 
 In the synced copy, each `SKILL.md` description is shortened to 160 characters (env `AI_PLATFORM_SKILL_DESCRIPTION_MAX`, `0` disables) because opencode puts every skill's name and description into the system prompt; the body of `SKILL.md`, which the model reads when it loads the skill, is unchanged. Details: [OPENCODE.md](OPENCODE.md#skills-sync).
 

@@ -9,7 +9,7 @@
 [![Keycloak](https://img.shields.io/badge/Keycloak-26.4-4D4D4D?logo=keycloak&logoColor=white)](https://www.keycloak.org/)
 [![LiteLLM](https://img.shields.io/badge/LiteLLM_OSS-v1.108.0-1F6FEB)](https://github.com/BerriAI/litellm)
 [![Open WebUI](https://img.shields.io/badge/Open_WebUI-0.13.5-111111)](https://github.com/open-webui/open-webui)
-[![opencode](https://img.shields.io/badge/opencode-1.19.6-F97316)](https://github.com/sst/opencode)
+[![opencode](https://img.shields.io/badge/opencode-2.4.5-F97316)](https://opencode.ai)
 [![Ollama](https://img.shields.io/badge/Ollama-0.40.19-000000?logo=ollama&logoColor=white)](https://ollama.com/)
 [![Model](https://img.shields.io/badge/model-qwen3.5%3A9b_%C2%B7_64k-7C6CF2)](https://ollama.com/library/qwen3.5)
 <br>
@@ -47,7 +47,7 @@ An on-prem AI coding platform with **centralized Keycloak single sign-on**, depl
 - 📊 **Per-user accounting** - spend logs show the Keycloak username and client (`keycloak:user1@open-webui`, `keycloak:admin@opencode`).
 - 🧠 **Local model** - `qwen3.5:9b` on Ollama 0.40.19 with tool calling, thinking and vision, served with a 64k context window.
 - 🧩 **70 developer skills, one source of truth** - 69 curated, offline-safe ECC skills (specs and brainstorming, Java/Spring, Python/Django, C/C++, C#, databases, frontend, Kotlin, Go) plus the platform's `openspec` skill, loaded into LiteLLM and distributed automatically to opencode and Open WebUI.
-- 📐 **Spec-driven development enforced** - opencode must load the `openspec` skill and write a proposal, spec deltas and tasks under `openspec/` before it may edit code (rules file, system-prompt hook and an edit guard); `/spec`, `/specs`, `/openspec`, `/openspecs` start the workflow explicitly.
+- 📐 **Spec-driven development enforced** - opencode must load the `openspec` skill and write a proposal, spec deltas and tasks under `openspec/` before it may edit code (rules file and an edit guard).
 - 🔁 **Stays logged in** - opencode survives restarts and reboots (offline refresh token); re-login is forced 30 days after `/login`, `/logout` revokes immediately.
 - ✈️ **Air-gap ready** - images pinned by digest, offline bundle downloader, offline client installer, and every component configured not to call out.
 - 🎨 **Branded login page** - custom Keycloak theme with light/dark mode that also renders on older browsers (Firefox 73).
@@ -123,7 +123,7 @@ Details, sequence diagrams and design decisions: [docs/ARCHITECTURE.md](docs/ARC
 | Open WebUI | `ghcr.io/open-webui/open-webui:main` (v0.13.5; digest pinned in `airgap/dependencies.txt`) | http://localhost:3000 | Keycloak only (login form disabled) |
 | Ollama | `ollama/ollama:0.40.19` | internal only (`http://ollama:11434`) | none |
 | PostgreSQL 17 | `postgres:17-alpine` | internal only (`postgres:5432`) | `postgres` / `postgres` (`POSTGRES_PASSWORD`) |
-| opencode client | v1.19.6 | developer workstation | Keycloak via `/login` |
+| opencode client | 2.4.5 (1.19.6 legacy) | developer workstation | Keycloak via `/login` |
 
 The model `qwen3.5:9b` (Q4_K_M, ~6.6 GB) is exposed by LiteLLM as `qwen3.5-9b`. All defaults are for a single-machine setup; change them before sharing the deployment.
 
@@ -169,14 +169,14 @@ Prerequisites: Docker Engine with the Compose plugin, ~20 GB free disk, internet
 
 7. **Check accounting:** open http://localhost:4000/ui, sign in with `admin` / `admin`, open **Logs**: the requests appear under `admin` and `user1`.
 
-8. **Install the terminal client** on a workstation (opencode 1.19.6 installed, or add `--with-binaries`):
+8. **Install the terminal client** on a workstation (opencode 2 installed, or add `--with-binaries`; opencode 1.x: `opencode/v1/`):
 
    ```bash
-   ./opencode/linux/install.sh
+   ./opencode/v2/linux/install.sh
    ```
 
    ```powershell
-   powershell -ExecutionPolicy Bypass -File .\opencode\windows\install.ps1
+   powershell -ExecutionPolicy Bypass -File .\opencode\v2\windows\install.ps1
    ```
 
 9. **Log in from opencode:** run `opencode`, type `/login`, complete the login in the browser, ask a question. `/logout` revokes the session.
@@ -223,8 +223,10 @@ See [docs/TESTING.md](docs/TESTING.md) for prerequisites and expected output.
 │   ├── config.yaml              # model, public skills index, custom_auth registration
 │   └── keycloak_auth.py         # Keycloak JWT validation hook
 ├── opencode/
-│   ├── linux/                   # opencode.json, tui.json, plugins/, tui-plugins/, install.sh, uninstall.sh
-│   └── windows/                 # same files, install.ps1, uninstall.ps1
+│   ├── v2/                      # opencode 2 (current)
+│   │   ├── linux/               # opencode.json, ai-platform-rules.md, plugins/ai-platform/, install.sh, uninstall.sh
+│   │   └── windows/             # same files, install.ps1, uninstall.ps1
+│   └── v1/                      # opencode 1.19.6 (legacy): linux/, windows/
 ├── skills/
 │   ├── ecc/                     # 69 curated ECC skills (MIT, from commit 4adeee6) + LICENSE, SOURCE.txt
 │   └── platform/openspec/       # AI Platform's spec-driven development skill

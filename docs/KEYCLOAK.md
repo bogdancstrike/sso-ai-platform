@@ -72,7 +72,7 @@ Issuer: `http://localhost:8080/realms/ai-platform`. Discovery: http://localhost:
 
 What this means for users:
 
-- **opencode** stays logged in across restarts and reboots: the tokens are in `~/.local/share/opencode/auth.json` (Windows `%USERPROFILE%\.local\share\opencode\auth.json`), and the plugin refreshes the 15-minute access token with the offline refresh token. Re-login is forced **30 days after `/login`** (default: one month). `/logout` revokes the offline session immediately.
+- **opencode** stays logged in across restarts and reboots: the tokens are in opencode 2's database `~/.local/share/opencode/opencode.db` (Windows `%USERPROFILE%\.local\share\opencode\opencode.db`; opencode 1.x: `auth.json` in the same folder), and the plugin refreshes the 15-minute access token with the offline refresh token. Re-login is forced **30 days after `/login`** (default: one month). `/logout` revokes the offline session immediately.
 - **Open WebUI and the LiteLLM UI** use the browser SSO session: 10 h idle / 24 h max, or 30 days with "Remember me".
 
 Change the values in the admin console (paths above) or with `kcadm.sh` (see [Using kcadm.sh](#using-kcadmsh)):

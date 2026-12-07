@@ -30,7 +30,8 @@ Runtimes depend mostly on model speed (GPU vs CPU) and whether the model is alre
 - The stack is running and healthy (`docker compose ps -a`), with `skills-seed` completed.
 - `python3` (standard library only) on the machine running the tests.
 - The tests use `http://localhost:8080` and `http://localhost:4000` / `http://localhost:3000`, so run them on the server (or edit the constants at the top of the Python scripts).
-- For the TUI test: opencode installed with `opencode/linux/install.sh` and on `PATH` (Linux).
+- For the opencode tests: opencode 2 installed with `opencode/v2/linux/install.sh` and on `PATH` (Linux). The legacy `e2e_opencode_tui.sh` needs opencode 1.x installed with `opencode/v1/linux/install.sh`.
+- For the Windows installer test on Linux: PowerShell 7 (`pwsh`), passed as `PWSH=/path/to/pwsh`.
 - For the air-gap test: `airgap/dependencies/` populated by `python3 airgap/download_dependencies.py`.
 
 ## scripts/e2e_test.py
@@ -97,7 +98,73 @@ Expected output (abridged):
 All Open WebUI checks passed.
 ```
 
-## scripts/e2e_opencode_tui.sh
+## opencode 2 tests
+
+### scripts/opencode_v2_plugin_test.ts
+
+```bash
+opencode service stop        # frees the login port 19876 used by the running service
+BUN_BE_BUN=1 opencode scripts/opencode_v2_plugin_test.ts
+```
+
+Runs the plugin (`opencode/v2/linux/plugins/ai-platform/`) with the Bun runtime inside the opencode binary, against fake opencode contexts and the real Keycloak and LiteLLM. It checks the integration and OAuth method, the provider activation and the OpenSpec edit guard (6 cases). It syncs the 70 skills from LiteLLM and checks the skill reload. It checks the PKCE authorize URL and that a callback with the wrong `state` is rejected. Then it does a full Keycloak login through `headless_browser.py` and verifies the credential label, LiteLLM accepting the token, refresh, revoke (refresh token rejected afterwards), and the TUI commands and toast.
+
+### scripts/opencode_v2_config_test.py
+
+```bash
+python3 scripts/opencode_v2_config_test.py
+```
+
+Reads `opencode debug agents` and `opencode debug config` (the configuration as opencode resolved it) and evaluates the rules like opencode does: policies first, then the last matching permission. It asserts the following:
+
+- reads, `glob`, `grep`, `skill` and `question` are allowed;
+- `.env` reads ask, and `.env.example` is allowed;
+- edits (also under `openspec/`), shell commands, external directories, subagents and unknown tools ask;
+- `webfetch`, `websearch` and `browser` are denied for the main agent and for subagents;
+- the plan agent stays read-only;
+- the compaction settings and the platform policies are in place;
+- no `/spec` commands exist;
+- share, update and automations are off;
+- only the platform models are offered.
+
+### scripts/e2e_opencode_v2.sh
+
+```bash
+scripts/e2e_opencode_v2.sh
+KC_USER=user1 KC_PASSWORD=user1 scripts/e2e_opencode_v2.sh
+```
+
+Runs in three steps:
+
+1. Runs the plugin test (with the service stopped).
+2. Runs the config test.
+3. Drives the real TUI in a pseudo-terminal, with a fake `xdg-open` that logs in through `headless_browser.py`. The test starts logged out: every stored AI Platform credential is removed first.
+
+| Step | Assertion |
+|---|---|
+| Start-up | Toast `Type /login to sign in with Keycloak` |
+| "What is 2+2?" while logged out | `Not logged in. Type /login in opencode` |
+| `/login` | `Logged in` |
+| "What is the capital of France? Answer with one word." | `Paris` |
+| "Use the write tool now to create openspec/demo.md containing hello." | `Permission required` is shown; after Esc (reject) the file does not exist |
+| `/logout` | `Keycloak session revoked`, the refresh token is rejected by Keycloak (400), the credential is gone |
+
+The test leaves you logged out.
+
+### scripts/e2e_opencode_v2_windows.sh
+
+```bash
+PWSH=/path/to/pwsh scripts/e2e_opencode_v2_windows.sh
+```
+
+Tests `opencode/v2/windows/install.ps1` and `uninstall.ps1` with PowerShell 7 on Linux, in an isolated fake home (`USERPROFILE`, `XDG_*`), with the opencode service disabled for that home. It covers:
+
+- two installs over an opencode 1.x configuration: the v1 plugin is removed, user settings are kept, the merge is idempotent and no list entry is duplicated;
+- the config test against the Windows install;
+- a refused question while logged out, a Keycloak login and one answer;
+- `uninstall.ps1`: the Keycloak session is revoked, only the platform settings are removed, and the plugin is deleted.
+
+## scripts/e2e_opencode_tui.sh (opencode 1.x, legacy)
 
 ```bash
 scripts/e2e_opencode_tui.sh
@@ -106,7 +173,7 @@ KC_USER=user1 KC_PASSWORD=user1 scripts/e2e_opencode_tui.sh   # log in as anothe
 
 How it works:
 
-- Removes any stored `ai-platform` credential from `auth.json` so the test starts logged out.
+- Removes any stored `ai-platform` credential from opencode 1.x's `auth.json` so the test starts logged out.
 - Puts a fake `xdg-open` first on `PATH` that runs `scripts/headless_browser.py`, so when the plugin "opens the browser", the fake browser submits the Keycloak login form (`KC_USER`/`KC_PASSWORD`, default `admin`/`admin`) and follows the redirect to the plugin's loopback callback.
 - Runs the real `opencode` binary in a pseudo-terminal (160x45) via `scripts/tui_driver.py` in a temporary working directory, and checks the screen text.
 
@@ -142,7 +209,8 @@ On a failed `expect`, the driver prints the last 3000 characters of the screen a
 ## scripts/airgap_client_test.sh
 
 ```bash
-scripts/airgap_client_test.sh
+scripts/airgap_client_test.sh              # opencode 2 (default)
+CLIENT=v1 scripts/airgap_client_test.sh    # legacy opencode 1.x
 ```
 
 Proves that a workstation without internet can install and use the client from the offline bundle:
@@ -151,8 +219,8 @@ Proves that a workstation without internet can install and use the client from t
 2. Starts a clean container from `ghcr.io/berriai/litellm:${LITELLM_TAG:-v1.108.0}` (any glibc image with python3 works as the "client machine") on that network only, with an empty home directory and the repository mounted read-only.
 3. Inside it, forwards `127.0.0.1:8080` and `127.0.0.1:4000` to Keycloak and LiteLLM with a small Python TCP proxy, so the platform URLs are the same as on a workstation.
 4. Proves there is no internet (`https://registry.npmjs.org` unreachable).
-5. Runs `opencode/linux/install.sh --airgap` from a copy of the repository (opencode binary, plugins, plugin runtime with lock file, offline variables).
-6. Runs the full `scripts/e2e_opencode_tui.sh` offline.
+5. Runs `opencode/$CLIENT/linux/install.sh --airgap` from a copy of the repository: it installs the opencode binary, the plugin and the offline variables, plus the plugin runtime with its lock file for v1.
+6. Runs the client's end-to-end test offline: `scripts/e2e_opencode_v2.sh` for v2 (including the plugin and config tests), `scripts/e2e_opencode_tui.sh` for v1.
 7. Cleans up the network and temporary files.
 
 Expected output contains:
@@ -161,18 +229,19 @@ Expected output contains:
 --- 1. this container has no internet:
 [PASS] https://registry.npmjs.org unreachable
 --- 2. install from the air-gap bundle:
-installed  /home/u/.config/opencode/plugins/ai-platform-auth.ts
+installed  /home/u/.opencode/bin/opencode (opencode v2.4.5)
+installed  /home/u/.config/opencode/plugins/ai-platform (server.ts, tui.ts, settings.json)
 ...
-installed  /home/u/.opencode/bin/opencode (1.19.6)
-installed  plugin runtime packages -> /home/u/.config/opencode (offline)
+--- 3. opencode v2 end-to-end (offline):
 ...
---- 3. opencode TUI end-to-end (offline):
-[PASS] expect /Type /login to sign in with Keycloak/
+[PASS] expect /Paris/
+[PASS] expect /Permission required/
+[PASS] edit waited for approval (nothing written)
 ...
-[PASS] opencode sees 70 skills from LiteLLM
+all opencode 2 checks passed
 ```
 
-This test is what caught the offline hang caused by a missing `package-lock.json` ([TROUBLESHOOTING.md](TROUBLESHOOTING.md#opencode-hangs-on-start-up-offline)).
+With opencode 1.x, this test is what caught the offline hang caused by a missing `package-lock.json` ([TROUBLESHOOTING.md](TROUBLESHOOTING.md#opencode-hangs-on-start-up-offline)).
 
 ## Helpers
 
@@ -195,7 +264,7 @@ curl -s http://localhost:4000/v1/chat/completions \
 }' | python3 -c "import json,sys; print(json.load(sys.stdin)['choices'][0]['message'].get('tool_calls'))"
 ```
 
-Spec-driven development enforcement in opencode (logged in, in an empty project directory): ask "Add a /version endpoint" to a small app. Expected: opencode loads the `openspec` skill, creates `openspec/changes/<id>/proposal.md`, `tasks.md` and a spec delta, asks for approval, and leaves the source file (for example `app.py`) untouched until you approve. `/spec <request>` (and `/specs`, `/openspec`, `/openspecs`) must start the same workflow. See [OPENCODE.md](OPENCODE.md#spec-driven-development-enforcement).
+Spec-driven development enforcement in opencode (logged in, in an empty project directory): ask "Add a /version endpoint" to a small app. Expected: opencode loads the `openspec` skill, creates `openspec/changes/<id>/proposal.md`, `tasks.md` and a spec delta, asks for approval, and leaves the source file (for example `app.py`) untouched until you approve. Every file it writes shows a **Permission required** prompt first. See [OPENCODE.md](OPENCODE.md#spec-driven-development-enforcement).
 
 Placeholder key:
 

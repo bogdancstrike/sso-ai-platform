@@ -206,27 +206,25 @@ LiteLLM OSS allows UI SSO for at most 5 users in its user table. Use the passwor
 
 On each developer workstation (Linux, macOS or Windows) that can reach the server:
 
-1. Install opencode v1.19.6 (or use `--with-binaries` / `-WithBinaries` with the offline bundle, see [AIRGAP.md](AIRGAP.md)).
+1. Install opencode 2 (`curl -fsSL https://opencode.ai/v2/install | bash`, or use `--with-binaries` / `-WithBinaries` with the offline bundle, see [AIRGAP.md](AIRGAP.md)).
 2. Copy or clone this repository on the workstation (only the `opencode/` folder and, for offline installs, `airgap/dependencies/` are needed).
 3. Run the installer, pointing it at the server if it is not `localhost`:
 
    ```bash
    # Linux / macOS
-   LITELLM_URL=http://<server>:4000 ./opencode/linux/install.sh
-   export KEYCLOAK_ISSUER=http://<server>:8080/realms/ai-platform   # add to your shell profile
+   LITELLM_URL=http://<server>:4000 KEYCLOAK_ISSUER=http://<server>:8080/realms/ai-platform ./opencode/v2/linux/install.sh
    ```
 
    ```powershell
    # Windows
-   powershell -ExecutionPolicy Bypass -File .\opencode\windows\install.ps1 -LiteLLMUrl http://<server>:4000
-   [Environment]::SetEnvironmentVariable("KEYCLOAK_ISSUER", "http://<server>:8080/realms/ai-platform", "User")
+   powershell -ExecutionPolicy Bypass -File .\opencode\v2\windows\install.ps1 -LiteLLMUrl http://<server>:4000 -KeycloakIssuer http://<server>:8080/realms/ai-platform
    ```
 
-4. Start `opencode`. A toast says "Not logged in - Type /login ...". Type `/login`, complete the Keycloak login in the browser, then ask a question.
+4. Start `opencode`. A toast says "Type /login to sign in with Keycloak ...". Type `/login`, complete the Keycloak login in the browser, then ask a question.
 
-   The installer also installs `ai-platform-rules.md` and the `/spec` commands: feature requests go through the `openspec` spec-driven workflow (proposal and tasks under `openspec/` before any code edit). The login persists across restarts and reboots for 30 days.
+   The installer also installs `ai-platform-rules.md`: feature requests go through the `openspec` spec-driven workflow (proposal and tasks under `openspec/` before any code edit). The shipped configuration lets the agent read freely but asks before every edit or command, and blocks internet access (see [OPENCODE.md](OPENCODE.md#permissions-what-the-agent-may-do-without-asking)). The login persists across restarts and reboots for 30 days.
 
-With a non-localhost server, Keycloak's issuer must also be that hostname (`KC_HOSTNAME`), see [Hostnames and URLs](#hostnames-and-urls). Full client documentation: [OPENCODE.md](OPENCODE.md).
+With a non-localhost server, Keycloak's issuer must also be that hostname (`KC_HOSTNAME`), see [Hostnames and URLs](#hostnames-and-urls). Full client documentation: [OPENCODE.md](OPENCODE.md). Workstations still on opencode 1.x use `opencode/v1/` ([OPENCODE-V1.md](OPENCODE-V1.md)).
 
 ## 8. Run the end-to-end tests
 
