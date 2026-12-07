@@ -269,11 +269,11 @@ The file is identical in `opencode/v2/linux/opencode.json` and `opencode/v2/wind
 | `providers.ai-platform.name` | `AI Platform` | Label in `/models` and in the login dialogs |
 | `providers.ai-platform.package` | `@opencode/ai/providers/openai-compatible` | LiteLLM speaks the OpenAI API. The provider package is **bundled in opencode 2**, so nothing is downloaded |
 | `providers.ai-platform.settings.baseURL` | `http://localhost:4000/v1` | Rewritten by the installer from `LITELLM_URL` |
-| `providers.ai-platform.settings.apiKey` | placeholder | Sent only while not logged in. After login, opencode sends the user's Keycloak access token instead |
-| `providers.ai-platform.models.<id>` | display name, optional `capabilities`, `limit` | The model IDs must match LiteLLM's `model_name` entries |
-| `...limit.context` / `...limit.output` | per model | opencode plans compaction from these numbers. They must not be larger than what the server accepts (`max_input_tokens` in LiteLLM, the context length of the inference server) |
-| `model` | the default model | Default model for new sessions |
-| `agents.title.model` | the default model | Session titles are generated with a platform model. Otherwise opencode would look for a small model from another provider |
+| `providers.ai-platform.settings.apiKey` | `sk-opencode-change-me` | A placeholder that is never accepted: while signed out the plugin answers locally with the sign-in notice (anything that is not a Keycloak JWT counts as signed out). After login, opencode sends the user's Keycloak access token instead |
+| `providers.ai-platform.models.<id>` | `auto` (Auto, complexity router), `qwen-122b` (Qwen3.5 122B A10B), `qwen-27b` (Qwen 3.8 27B) | The model IDs must match LiteLLM's `model_name` entries. `auto` is a LiteLLM router model that picks a backend per request |
+| `...limit.context` / `...limit.output` | 262144 / 32768 | opencode plans compaction from these numbers. They must not be larger than what the server accepts (`max_input_tokens` in LiteLLM, the context length of the inference server) |
+| `model` | `ai-platform/auto` | Default model for new sessions; the router picks the backend |
+| `agents.title.model` | `ai-platform/qwen-27b` | Session titles use the smaller, faster model; without this setting opencode would look for a small model from another provider |
 
 ### Policies: hard limits
 

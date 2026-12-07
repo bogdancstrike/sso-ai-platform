@@ -6,36 +6,37 @@
       "package": "@opencode/ai/providers/openai-compatible",
       "settings": {
         "baseURL": "http://localhost:4000/v1",
-        "apiKey": "login-required"
+        "apiKey": "sk-opencode-change-me"
       },
       "models": {
-        "qwen3.5-9b": {
-          "name": "Qwen3.5 9B",
-          "capabilities": {
-            "tools": true,
-            "input": [
-              "text",
-              "image"
-            ],
-            "output": [
-              "text"
-            ],
-            "reasoning": {
-              "supported": true
-            }
-          },
+        "auto": {
+          "name": "Auto (complexity router)",
           "limit": {
-            "context": 65536,
-            "output": 8192
+            "context": 262144,
+            "output": 32768
+          }
+        },
+        "qwen-122b": {
+          "name": "Qwen3.5 122B A10B",
+          "limit": {
+            "context": 262144,
+            "output": 32768
+          }
+        },
+        "qwen-27b": {
+          "name": "Qwen 3.8 27B",
+          "limit": {
+            "context": 262144,
+            "output": 32768
           }
         }
       }
     }
   },
-  "model": "ai-platform/qwen3.5-9b",
+  "model": "ai-platform/auto",
   "agents": {
     "title": {
-      "model": "ai-platform/qwen3.5-9b"
+      "model": "ai-platform/qwen-27b"
     },
     "plan": {
       "permissions": [

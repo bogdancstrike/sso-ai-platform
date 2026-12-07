@@ -86,8 +86,9 @@ check("policies: internet tools removed (tool.use deny webfetch/websearch/browse
       all(("tool.use", f"{t}:*", "deny") in pol for t in ("webfetch", "websearch", "browser")))
 check("no /spec commands", not cfg.get("commands"), str(cfg.get("commands")))
 check("share disabled, updates disabled, automations off", cfg.get("share") == "disabled" and cfg.get("update") == "disable" and cfg.get("automations") is False)
-models = opencode("models").split()
-check("models: only ai-platform/qwen3.5-9b", models == ["ai-platform/qwen3.5-9b"], str(models))
+models = sorted(opencode("models").split())
+expected = sorted(f"ai-platform/{m}" for m in cfg.get("providers", {}).get("ai-platform", {}).get("models", {}))
+check(f"models: only the platform models ({', '.join(expected)})", bool(expected) and models == expected, str(models))
 
 print(f"\n{failed} check(s) failed" if failed else "\nall config checks passed")
 sys.exit(1 if failed else 0)
